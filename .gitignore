@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+.DS_Store
+
+# Personal data and keys never belong in this repo
+*.fit
+*.fit.gz
+*.gpx
+*.tcx
+*.db
+*.sqlite*
+.env*
+*-key
+*token*.json
+# Design tokens are colours and sizes, not keys
+!brand/tokens.json
+
+# Examples from others, such as design references
+*.pdf
+/*.html
