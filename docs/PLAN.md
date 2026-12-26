@@ -17,7 +17,7 @@ The reasons behind these choices are in [RESEARCH.md](RESEARCH.md). The features
 
 ### The web app
 
-Built on 27 December 2026, see [web/README.md](../web/README.md). It is a web page that people open with a link
+Built on 27 December 2026 and [online](https://nadecocompany-stack.github.io/VO-2SS/), see [web/README.md](../web/README.md). It is a web page that people open with a link
 and add to their home screen, with all data in their own browser. There are four pages: Today, Plan, Progress
 and Settings, and a short first start.
 

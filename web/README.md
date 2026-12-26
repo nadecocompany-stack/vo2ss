@@ -1,6 +1,7 @@
 # The web app
 
 One page that people open with a link and put on their home screen. All data stays in their own browser.
+It is online at https://nadecocompany-stack.github.io/VO-2SS/
 
 It uses the same Python rules as the command line. They run in the browser through
 [Pyodide](https://pyodide.org), in a worker next to the page. The pages only show what comes out of

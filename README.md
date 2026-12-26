@@ -5,7 +5,7 @@ Your own training data, on your own device, with advice on what to do next.
 **Early version.** It collects your data, shows your progress, makes a training plan and tells you what to
 train today. There are two ways to use it, with the same rules:
 
-- **[The web app](web/README.md)**, for a phone or computer. Not online yet, but you can run it yourself.
+- **[The web app](https://nadecocompany-stack.github.io/VO-2SS/)**, for a phone or computer. Nothing to install. See [how it is made](web/README.md).
 - **The command line**, described below.
 
 Read how [the training plan](docs/TRAINING_PLAN.md), [the advice](docs/ADVICE.md) and
