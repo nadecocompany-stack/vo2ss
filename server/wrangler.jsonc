@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "vo2ss-garmin",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  // No extra public addresses for older versions.
+  "preview_urls": false,
+  // No logs: they would hold your IP address and the days you asked for.
+  "observability": { "enabled": false },
+  // The web pages that may use this server, with a comma between them.
+  "vars": { "APP_ORIGIN": "https://nadecocompany-stack.github.io,http://localhost:8080" }
+}
