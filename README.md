@@ -1,10 +1,16 @@
 # VO-2SS
 
-Your own training data, on your own computer, with advice on what to do next.
+Your own training data, on your own device, with advice on what to do next.
 
 **Early version.** It collects your data, shows your progress, makes a training plan and tells you what to
-train today. There are no screens yet. See [how the training plan works](docs/TRAINING_PLAN.md), [how the advice works](docs/ADVICE.md), [how the metrics work](docs/METRICS.md), the [plan](docs/PLAN.md), the [research](docs/RESEARCH.md) and the
-[comparison with Stamina](docs/STAMINA.md).
+train today. There are two ways to use it, with the same rules:
+
+- **[The web app](web/README.md)**, for a phone or computer. Not online yet, but you can run it yourself.
+- **The command line**, described below.
+
+Read how [the training plan](docs/TRAINING_PLAN.md), [the advice](docs/ADVICE.md) and
+[the metrics](docs/METRICS.md) work. There is also a [build plan](docs/PLAN.md), the
+[research](docs/RESEARCH.md) and a [comparison with Stamina](docs/STAMINA.md).
 
 ## Install
 
@@ -39,8 +45,8 @@ Start each command with `.venv/bin/`, such as `.venv/bin/vo2ss list`. `sync` goe
 .venv/bin/vo2ss metrics
 ```
 
-Everything in your profile is optional. Leave out what you do not know. The app finds your maximum and resting heart rate and your weight in your
-data, and estimates your FTP. `vo2ss profile` shows what it found. What you enter always wins.
+Everything in your profile is optional. Leave out what you do not know. The app finds your maximum and
+resting heart rate and your weight in your data, and estimates your FTP. `vo2ss profile` shows what it found. What you enter always wins.
 
 ## Your training plan
 
@@ -76,8 +82,8 @@ It follows your plan, unless your body needs something easier.
 
 ## Your data
 
-Everything stays in the folder `.vo2ss` in your home folder. The app only contacts Garmin and
-intervals.icu, and only when you run `sync`. Never share your keys: each person makes their own.
+With the command line, everything stays in the folder `.vo2ss` in your home folder. The app only contacts Garmin and
+intervals.icu, and only when you run `sync`. The web app keeps everything in your browser. Never share your keys: each person makes their own.
 
 VO-2SS is not a medical device. It is not made by or linked to Garmin, Strava, MyWhoosh or intervals.icu.
 

@@ -35,11 +35,13 @@ from .advice import (
     RUN_LIMIT_DAYS,
     Advisor,
     Planned,
+    advise,
     endurance_sports,
 )
 from .library import EASY, HARD, LEVEL, MODERATE, Session
 from .metrics import Metrics
 from .recovery import recovery
+from .store import Store
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 DEFAULT_WEEKS, MOST_WEEKS = 4, 30
@@ -780,6 +782,22 @@ def _divide(total: float, share: dict, limits: dict) -> dict:
             result[d] = limits[d][1 if d in over else 0]
         open_days -= settle
     return result
+
+
+def advice_for_today(
+    store: Store, metrics: Metrics, *, sport: str | None = None, minutes: float | None = None
+) -> dict:
+    """The advice for today, from the plan if there is one. It remembers what was advised."""
+    try:
+        planned = Planner(metrics).for_today()
+    except NotReady:
+        planned = None
+    advice = advise(metrics, sport=sport, minutes=minutes, planned=planned)
+    # Without heart rate, such as in the pool, this tells later what the workout was.
+    chosen = {name: advice["session"][name] for name in ("kind", "sport")}
+    if not any(w.day == metrics.today for w in metrics.workouts):
+        store.set_profile(on=metrics.today, advised=chosen)
+    return advice
 
 
 def as_text(planner: Planner, weeks: list[Week], detailed: int = 2) -> str:

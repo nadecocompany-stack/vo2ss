@@ -6,6 +6,8 @@ __pycache__/
 dist/
 build/
 .DS_Store
+node_modules/
+.wrangler/
 
 # Personal data and keys never belong in this repo
 *.fit
@@ -15,6 +17,7 @@ build/
 *.db
 *.sqlite*
 .env*
+.dev.vars*
 *-key
 *token*.json
 # Design tokens are colours and sizes, not keys
@@ -23,3 +26,6 @@ build/
 # Examples from others, such as design references
 *.pdf
 /*.html
+
+# The web app
+web/.cache/

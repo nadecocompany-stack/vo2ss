@@ -1,0 +1,243 @@
+// The whole app in Safari's engine, at the size of an iPhone, with a made-up Garmin.
+// Build first: python web/build.py. Then: npx playwright install webkit, and npm test.
+// With BROWSER=chromium it runs in Chrome's engine, for Android.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, describe, test } from "node:test";
+import { chromium, devices, webkit } from "playwright";
+import { serveApp, serveGarmin } from "./serve.js";
+
+const HERE = import.meta.dirname;
+const [APP, GARMIN] = ["http://localhost:8161", "http://localhost:8162"];
+const PASSWORD = "made-up-password-of-the-test";
+const python = process.env.PYTHON ?? join(HERE, "../../.venv/bin/python");
+let folder, app, garmin, browser;
+
+before(async () => {
+  folder = mkdtempSync(join(tmpdir(), "vo2ss-"));
+  execFileSync(python, [join(HERE, "made_up.py"), folder]);
+  app = await serveApp(join(HERE, "../dist"), 8161);
+  garmin = await serveGarmin(folder, 8162, APP, PASSWORD);
+  browser = await (process.env.BROWSER === "chromium" ? chromium : webkit).launch();
+});
+after(async () => {
+  await browser?.close();
+  app?.server.close();
+  garmin?.close();
+  rmSync(folder, { recursive: true, force: true });
+});
+
+/** A new person on a new phone. Every error on the page fails the test. */
+async function phone(device = "iPhone 15") {
+  const context = await browser.newContext({ ...devices[device], acceptDownloads: true });
+  // The share sheet belongs to the phone, so the test takes the file instead.
+  if (device === "iPhone 15")
+    await context.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async ({ files: [file] }) => {
+        window.shared = { name: file.name, bytes: [...new Uint8Array(await file.arrayBuffer())] };
+      };
+    });
+  context.setDefaultTimeout(15_000);
+  const errors = [];
+  const open = async (hash = "") => {
+    const page = await context.newPage();
+    page.on("pageerror", (problem) => errors.push(problem.message));
+    page.on("console", (line) => line.type() === "error" && !/401/.test(line.text()) && errors.push(line.text()));
+    await page.goto(`${APP}/${hash}`);
+    return page;
+  };
+  return { context, open, errors };
+}
+
+const press = (page, name) => page.getByRole("button", { name, exact: true }).click();
+const go = (page, name) => page.getByRole("navigation").getByRole("link", { name }).click();
+const heading = (page, name) => page.getByRole("heading", { name, level: 1 }).waitFor();
+
+async function firstStart(page) {
+  await press(page, "Start");
+  await page.getByLabel("Run", { exact: true }).check();
+  await page.getByLabel("Ride", { exact: true }).check();
+  for (const [day, minutes] of [["Mon", 60], ["Wed", 60], ["Fri", 45], ["Sat", 120]]) await page.getByLabel(day, { exact: true }).fill(String(minutes));
+  await press(page, "Next");
+  await heading(page, "Three health questions");
+  const no = page.getByRole("button", { name: "No", exact: true });
+  await no.nth(0).click();
+  await no.nth(1).click();
+  await press(page, "Next");
+  await heading(page, "Your data");
+}
+
+async function connectGarmin(page, password = PASSWORD) {
+  await page.getByText("Garmin, with your own server").click();
+  await page.getByLabel("Address of your server").fill(GARMIN);
+  await page.getByLabel("Password of your server").fill(password);
+  await press(page, "Connect Garmin");
+}
+
+async function shared(page, name) {
+  await page.evaluate(() => (window.shared = null));
+  await press(page, name);
+  const file = await (await page.waitForFunction(() => window.shared)).jsonValue();
+  const path = join(folder, file.name);
+  writeFileSync(path, Buffer.from(file.bytes));
+  return path;
+}
+
+describe("the app", { concurrency: 3 }, () => {
+test("from the first start to a plan, with Garmin", async () => {
+  const { context, open, errors } = await phone();
+  const page = await open();
+  await firstStart(page);
+
+  await connectGarmin(page, "a-wrong-password-of-the-test");
+  await page.getByText("The password is not right").waitFor();
+  await page.getByLabel("Password of your server").fill(PASSWORD);
+  await press(page, "Connect Garmin");
+  await page.getByText("Connected. 48 new workouts").waitFor({ timeout: 40_000 });
+  await press(page, "Go to Today");
+  await page.getByText("Sleep score").waitFor();
+  assert.equal(await page.locator("dl.body > div").count(), 6);
+
+  await go(page, "Plan");
+  await heading(page, "The weeks ahead");
+  assert.equal(await page.locator(".week").count(), 4);
+  await press(page, "Add to calendar");
+  const calendar = readFileSync(await shared(page, "Make the file"), "utf8");
+  assert.match(calendar, /^BEGIN:VCALENDAR\r\n/);
+  assert.ok(calendar.split("BEGIN:VEVENT").length > 5 && calendar.includes("TRIGGER:-PT60M"));
+
+  await go(page, "Progress");
+  await page.getByRole("heading", { name: /Fitness and fatigue/ }).waitFor();
+  assert.equal(await page.locator("dl.tiles dt", { hasText: "VO2max" }).count(), 1);
+  await press(page, "Export for an AI");
+  const text = readFileSync(await shared(page, "Get the file"), "utf8");
+  assert.match(text, /## Workouts/);
+  assert.ok(!text.includes(PASSWORD) && !text.includes("localhost"));
+
+  // Everything is still there after closing, and the key is not in the database.
+  await page.close();
+  const again = await open("#settings");
+  await again.getByText("48 workouts").waitFor();
+  const kept = await again.evaluate(async () => {
+    const { get } = await import("./keep.js");
+    return { db: new TextDecoder("latin1").decode(await get("db")), garmin: await get("garmin") };
+  });
+  assert.equal(kept.garmin.password, PASSWORD);
+  assert.ok(!kept.db.includes(PASSWORD));
+
+  // Delete everything really deletes everything.
+  await press(again, "Delete everything");
+  await press(again, "Delete everything on this device");
+  await again.getByText("Step 1 of 4").waitFor();
+  const left = await again.evaluate(async () => {
+    const { get } = await import("./keep.js");
+    return [await get("db"), await get("garmin"), await get("known")].filter(Boolean).length;
+  });
+  assert.equal(left, 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("files, a copy, being ill and races, without any connection", async () => {
+  const { context, open, errors } = await phone();
+  const page = await open();
+  await firstStart(page);
+  await page.getByText("Strava archive or files").click();
+  await page.locator("input[type=file]").setInputFiles(join(folder, "strava.zip"));
+  await page.getByText("12 new workouts, 0 already here").waitFor();
+  await page.locator("input[type=file]").setInputFiles({ name: "<img src=x onerror=alert(1)>.zip", mimeType: "application/zip", buffer: Buffer.from("no zip") });
+  await page.getByText("Damaged ZIP file").waitFor();
+  await press(page, "Go to Today");
+
+  await press(page, "I feel ill");
+  await press(page, "I have a fever");
+  await heading(page, "Rest today");
+  await go(page, "Plan");
+  await page.getByText("You are ill, so the plan waits").waitFor();
+  await go(page, "Today");
+  await press(page, "I am well again");
+  await page.getByRole("button", { name: "I feel ill" }).waitFor();
+
+  await go(page, "Plan");
+  await press(page, "Add a race");
+  await press(page, "Save");
+  await page.getByText("Give the race a name").waitFor();
+  const day = new Date(Date.now() + 60 * 864e5).toISOString().slice(0, 10);
+  await page.getByLabel("Name").fill("<b>City run</b>");
+  await page.getByLabel("Day", { exact: true }).fill(day);
+  await page.getByLabel("Distance in km").fill("10");
+  await press(page, "Save");
+  await heading(page, "<b>City run</b>"); // as text, not as part of the page
+
+  await go(page, "Settings");
+  await page.getByLabel("FTP in watts").fill("9000");
+  await page.getByRole("button", { name: "Save", exact: true }).nth(1).click();
+  await page.getByText("Must be between 50 and 600").waitFor();
+  const copy = await shared(page, "Make a copy");
+
+  const bad = join(folder, "bad.db");
+  writeFileSync(bad, "SQLite format 3\0 but nothing more");
+  const restore = page.locator("input[type=file]").last();
+  await restore.setInputFiles(bad);
+  await press(page, "Replace my data");
+  await page.getByText("This is not a copy of VO-2SS data").waitFor();
+  await page.getByText("12 workouts").waitFor(); // and nothing got lost
+
+  const other = await phone();
+  const fresh = await other.open("#welcome");
+  await press(fresh, "I have a copy of my data");
+  await heading(fresh, "Settings");
+  await fresh.locator("input[type=file]").last().setInputFiles(copy);
+  await press(fresh, "Replace my data");
+  await fresh.getByText("12 workouts").waitFor();
+  assert.deepEqual([...errors, ...other.errors], []);
+  await other.context.close();
+  await context.close();
+});
+
+test("only one tab works at a time, so nothing gets lost", async () => {
+  const { context, open, errors } = await phone();
+  const first = await open();
+  await first.getByText("Step 1 of 4").waitFor();
+  const second = await open();
+  await second.getByText("Step 1 of 4").waitFor();
+  await first.getByText("Open in another tab").waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the second start needs nothing from the internet", async () => {
+  const own = await serveApp(join(HERE, "../dist"), 8163);
+  const { context } = await phone();
+  const open = async () => {
+    const page = await context.newPage();
+    await page.goto("http://localhost:8163/");
+    return page;
+  };
+  const page = await open();
+  await page.getByText("Step 1 of 4").waitFor();
+  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active);
+  await page.close();
+  own.asked.length = 0;
+  const again = await open();
+  await again.getByText("Step 1 of 4").waitFor();
+  assert.deepEqual(own.asked.filter((path) => !["/version.json", "/sw.js"].includes(path)), []);
+  await context.close();
+  own.server.close();
+});
+
+test("on a computer the files are downloads", async () => {
+  const { context, open, errors } = await phone("Desktop Safari");
+  const page = await open();
+  await press(page, "I have a copy of my data");
+  const [file] = await Promise.all([page.waitForEvent("download"), press(page, "Make a copy")]);
+  assert.match(file.suggestedFilename(), /^vo2ss-\d{4}-\d{2}-\d{2}\.db$/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+});

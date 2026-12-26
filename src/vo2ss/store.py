@@ -221,3 +221,8 @@ class Store:
                 "INSERT OR REPLACE INTO profile VALUES (?, ?, ?)",
                 [(key, day, json.dumps(value)) for key, value in values.items()],
             )
+
+    def forget(self, key: str) -> None:
+        """Remove a detail with its history, so the app works it out from the data again."""
+        with self.db:
+            self.db.execute("DELETE FROM profile WHERE key = ?", (key,))

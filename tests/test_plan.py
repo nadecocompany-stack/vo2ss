@@ -543,3 +543,9 @@ def test_a_profile_from_before_the_plan_still_works(store):
     store.set_profile(on=TODAY, sports="both", time={"sat": 60}, safety=HEALTHY)
     with Store(":memory:"):
         assert Planner(Metrics(store, TODAY)).sports == ["run", "ride"]
+
+
+def test_a_short_session_is_not_called_long():
+    assert lib.build("run", "long", 30).title == "Easy run, 30 min"
+    assert lib.build("run", "long", 60).title == "Long run, 60 min"
+    assert lib.build("run", "long", 30).kind == "long"

@@ -265,17 +265,26 @@ class Metrics:
         for w in self.workouts:
             if w.sport not in ENDURANCE or not 0 <= (day - w.day).days < MIX_DAYS:
                 continue
-            kind, values, threshold = self.intensity_basis(w)
-            if not values:
+            zones = self.zones(w)
+            if not zones:
                 unknown += w.seconds
-                continue
-            for value, time in values.items():
-                part = float(value) / threshold
-                easy = part < phys.EASY_BELOW[kind]
-                seconds["easy" if easy else "moderate" if part <= 1 else "hard"] += time
+            for name, time in zones.items():
+                seconds[name] += time
         total = sum(seconds.values())
         shares = {name: value / total for name, value in seconds.items()} if total else {}
         return {"hours": total / 3600, "unknown_hours": unknown / 3600, "shares": shares}
+
+    def zones(self, w: Workout) -> dict[str, float]:
+        """Seconds easy, moderate and hard in one workout. Empty if nothing tells."""
+        kind, values, threshold = self.intensity_basis(w)
+        if not values:
+            return {}
+        seconds = dict.fromkeys(("easy", "moderate", "hard"), 0.0)
+        for value, time in values.items():
+            part = float(value) / threshold
+            easy = part < phys.EASY_BELOW[kind]
+            seconds["easy" if easy else "moderate" if part <= 1 else "hard"] += time
+        return seconds
 
     def intensity_basis(self, w: Workout) -> tuple[str, dict, float]:
         """What to judge a workout by: the kind, seconds per value, and the threshold."""

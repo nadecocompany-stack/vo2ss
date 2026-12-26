@@ -17,9 +17,10 @@ from garmin_personal_api import (
 from ..files import FileProblem
 from ..keys import load_key
 from ..store import Store, data_dir
-from .common import Result, SourceProblem, open_zip, zip_activities
+from .common import Result, SourceProblem, months, open_zip, zip_activities
 
 PAGE = 50
+AVERAGE_DAYS = 60
 PAUSE_S = 0.5  # Garmin gives no numbers for its limits, so go gently.
 
 
@@ -38,17 +39,25 @@ def sync(
     store: Store, client, *, since: date, today: date | None = None, pause_s: float = PAUSE_S
 ) -> Result:
     """Fetch new activities and health data. Safe to stop and run again."""
-    today = today or date.today()
     result = Result()
+    for _ in steps(store, client, result, since=since, today=today or date.today()):
+        time.sleep(pause_s)
+    return result
+
+
+def steps(store: Store, client, result: Result, *, since: date, today: date) -> Iterator[None]:
+    """The same in small steps, so that a screen can show how far it is."""
     try:
         for activity_id in _new_activity_ids(store, client, since, today, result):
             _fetch_activity(store, client, activity_id, result)
-            time.sleep(pause_s)
-        _fetch_health(store, client, since, today, result, pause_s)
+            yield
+        yield from _fetch_health(store, client, since, today, result)
+        yield from _fetch_averages(store, client, since, today, result)
     except (GarminPersonalApiError, requests.RequestException) as error:
         # Everything fetched so far is saved, so the next run continues from here.
         result.notes.append(_explain(error))
-    return result
+    except SourceProblem as problem:
+        result.notes.append(str(problem))
 
 
 def _new_activity_ids(store, client, since, today, result) -> Iterator[str]:
@@ -93,7 +102,7 @@ def _fetch_activity(store, client, activity_id: str, result: Result) -> None:
         store.mark_seen("garmin", activity_id, "" if files else "no activity file")
 
 
-def _fetch_health(store, client, since, today, result: Result, pause_s: float) -> None:
+def _fetch_health(store, client, since, today, result: Result) -> Iterator[None]:
     kinds = {
         "sleep": client.get_daily_sleep_summaries,
         "hrv": client.get_daily_hrv_summaries,
@@ -118,16 +127,37 @@ def _fetch_health(store, client, since, today, result: Result, pause_s: float) -
                 # Not every watch measures everything.
                 result.notes.append(f"Garmin has no {kind} ({error.status_code})")
                 break
-            time.sleep(pause_s)
+            yield
 
 
-def months(since: date, today: date) -> Iterator[tuple[date, date]]:
-    """Whole months, so a saved month is always complete. The last one ends today."""
-    first = since.replace(day=1)
-    while first <= today:
-        following = (first + timedelta(days=32)).replace(day=1)
-        yield first, min(following - timedelta(days=1), today)
-        first = following
+def _fetch_averages(store, client, since, today, result: Result) -> Iterator[None]:
+    """Garmin gives no average heart rate of a day, but it does give the values of that day."""
+    known = {}
+    for answer in store.health("heart_avg"):
+        known.update(answer)
+    day = max(since, today - timedelta(days=AVERAGE_DAYS))
+    while day < today:  # today is not over yet
+        # A watch can deliver late, so the last days are asked again.
+        if str(day) not in known or (today - day).days <= 2:
+            try:
+                answer = client.get_daily_heart_rate(day)
+            except HttpError as error:
+                if error.status_code not in (400, 403, 404):
+                    raise
+                result.notes.append(f"Garmin has no heart rate per day ({error.status_code})")
+                return
+            known[str(day)] = _average(answer)
+            month = {d: v for d, v in known.items() if d[:7] == str(day)[:7]}
+            store.save_health("heart_avg", str(day)[:7], month, today)
+            yield
+        day += timedelta(days=1)
+
+
+def _average(answer: object) -> float | None:
+    """One value every two minutes. Half a day without the watch says little about a day."""
+    rows = answer.get("heartRateValues") if isinstance(answer, dict) else None
+    beats = [row[1] for row in rows or [] if len(row) > 1 and row[1]]
+    return round(sum(beats) / len(beats), 1) if len(beats) >= 360 else None
 
 
 def _explain(error: Exception) -> str:

@@ -596,6 +596,7 @@ class Advisor:
                     "seconds": s.seconds,
                     "effort": s.effort,
                     "target": self._target(session, s),
+                    "level": round((s.low + s.high) / 2, 2),
                 }
                 for s in session.steps
             ],

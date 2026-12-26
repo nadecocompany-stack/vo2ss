@@ -6,6 +6,7 @@ import io
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 
 from ..files import MAX_BYTES, FileProblem, is_activity_file, read_activity
 from ..model import sport_family
@@ -68,3 +69,12 @@ def zip_activities(archive: zipfile.ZipFile, result: Result) -> Iterator[tuple[s
             yield info.filename, archive.read(info)
         except (zipfile.BadZipFile, RuntimeError, OSError):
             result.skipped.append(f"{info.filename}: Damaged or locked in the ZIP")
+
+
+def months(since: date, today: date) -> Iterator[tuple[date, date]]:
+    """Whole months, so a saved month is always complete. The last one ends today."""
+    first = since.replace(day=1)
+    while first <= today:
+        following = (first + timedelta(days=32)).replace(day=1)
+        yield first, min(following - timedelta(days=1), today)
+        first = following

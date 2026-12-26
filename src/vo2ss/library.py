@@ -25,6 +25,7 @@ LEVEL = {
     "strength": EASY,
 }
 SPORTS = ("run", "ride", "swim")
+LONG_FROM = {"run": 45, "ride": 60, "swim": 40}  # minutes, only for the name
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,10 @@ def steady(sport: str, kind: str, minutes: float) -> Session:
     """An easy session of exactly this length."""
     recipe, length = _LIBRARY[sport, kind], int(minutes)
     step = Step("steady", length * 60, recipe.low, recipe.high, recipe.effort)
-    return Session(kind, sport, f"{recipe.title}, {length} min", (step,))
+    # The longest session of a week can be short. Then "long" is a strange name for it.
+    short = kind == "long" and length < LONG_FROM[sport]
+    title = _LIBRARY[sport, "easy"].title if short else recipe.title
+    return Session(kind, sport, f"{title}, {length} min", (step,))
 
 
 def middle(sport: str, kind: str) -> float:

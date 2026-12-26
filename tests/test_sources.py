@@ -1,6 +1,8 @@
 import gzip
+import json
 import stat
 from datetime import date, timedelta
+from pathlib import Path
 
 import make
 import pytest
@@ -8,9 +10,11 @@ import requests
 from garmin_personal_api import HttpError
 
 from vo2ss import keys
+from vo2ss.recovery import load_health
 from vo2ss.sources import garmin, mywhoosh
-from vo2ss.sources.common import SourceProblem
+from vo2ss.sources.common import Result, SourceProblem
 from vo2ss.sources.local import import_path
+from vo2ss.sources.server import ServerClient
 
 SINCE, TODAY = date(2026, 9, 20), date(2026, 11, 10)
 
@@ -80,7 +84,7 @@ class FakeGarmin:
         if not name.startswith("get_"):
             raise AttributeError(name)
 
-        def fetch(first, last):
+        def fetch(first, last=None):
             if name in self.broken_health:
                 raise http_error(self.broken_health[name])
             self.health.append((name, first, last))
@@ -155,13 +159,18 @@ def test_missing_health_data_does_not_stop_the_rest(store):
 class FakeIntervals:
     def __init__(self, rides, file=b"", status=200):
         self.rides, self.file, self.status, self.urls = rides, file, status, []
+        self.wellness, self.no_file = [], None
 
     def get(self, url, **options):
         self.urls.append(url)
         response = requests.Response()
         response.status_code = self.status
-        if url.endswith("/file"):
+        if self.no_file and f"/{self.no_file}/" in url:
+            response.status_code = 422
+        elif url.endswith("/file"):
             response._content = self.file
+        elif url.endswith("/wellness"):
+            response._content = json.dumps(self.wellness).encode()
         else:
             response._content = str(self.rides).replace("'", '"').encode()
         return response
@@ -179,6 +188,127 @@ def test_mywhoosh_takes_only_its_own_rides(store):
 def test_mywhoosh_refused_key(store):
     with pytest.raises(SourceProblem, match="refused"):
         mywhoosh.sync(store, FakeIntervals([], status=401), since=SINCE, today=TODAY)
+
+
+def test_intervals_takes_everything_if_asked(store):
+    rides = [
+        {"id": "i1", "device_name": "MyWhoosh"},
+        {"id": "i2", "source": "GARMIN_CONNECT", "file_type": "fit"},
+        {"id": "i3", "source": "STRAVA"},
+    ]
+    session = FakeIntervals(rides, gzip.compress(make.fit()))
+    session.wellness = [
+        {"id": "2026-11-02", "hrv": 61, "restingHR": 48, "sleepSecs": 27000, "sleepScore": 82}
+        | {"mood": 4, "comments": "private"}
+    ]
+    result = Result()
+    list(mywhoosh.steps(store, session, result, since=SINCE, today=TODAY, everything=True))
+    assert result.added == 2 and "Strava keeps those closed" in result.notes[0]
+    health = load_health(store)
+    assert health["sleep_h"] == {date(2026, 11, 2): 7.5}
+    assert [health[n][date(2026, 11, 2)] for n in ("hrv", "sleep_score")] == [61, 82]
+    assert "private" not in str(store.health("wellness"))
+    asked = len(session.urls)
+    list(mywhoosh.steps(store, session, result, since=SINCE, today=TODAY, everything=True))
+    assert not any(url.endswith("/file") for url in session.urls[asked:])
+
+
+def test_intervals_without_a_file_goes_on(store):
+    session = FakeIntervals([{"id": "i1"}, {"id": "i2"}], gzip.compress(make.fit()))
+    session.no_file = "i1"
+    result = Result()
+    list(mywhoosh.steps(store, session, result, since=SINCE, today=TODAY, everything=True))
+    assert (result.added, len(result.skipped)) == (1, 1)
+
+
+# --- Garmin through the person's own server
+
+
+class FakeServer:
+    def __init__(self, status=200, body=None):
+        self.status, self.body, self.asked = status, body, []
+
+    def get(self, url, *, params, headers, timeout):
+        self.asked.append((url, params, headers))
+        response = requests.Response()
+        response.status_code = self.status
+        response._content = json.dumps(self.body if self.body is not None else []).encode()
+        return response
+
+
+PASSWORD = "made-up-password-for-tests"
+
+
+def test_sync_through_the_server_asks_what_the_server_knows(store):
+    session = FakeServer()
+    client = ServerClient(session, "my-server.example/some/path", PASSWORD)
+    result = Result()
+    list(garmin.steps(store, client, result, since=SINCE, today=TODAY))
+    kinds = {url.removeprefix("https://my-server.example/garmin/") for url, *_ in session.asked}
+    health = {"sleep", "hrv", "body_battery", "summary", "vo2max", "weight", "heart_rate"}
+    assert kinds == {"activities"} | health and result.notes == []
+    code = (Path(__file__).parents[1] / "server/src/index.js").read_text()
+    assert all(f"{kind}:" in code or f'"{kind}"' in code for kind in kinds)
+    assert max(p["end"] for url, p, _ in session.asked if url.endswith("/sleep")) == str(TODAY)
+    for _, params, headers in session.asked:
+        assert headers == {"Authorization": f"Bearer {PASSWORD}"} and PASSWORD not in str(params)
+        if "end" in params and "limit" not in params:
+            days = date.fromisoformat(params["end"]) - date.fromisoformat(params["start"])
+            assert days.days < 31  # the most the server allows
+
+
+@pytest.mark.parametrize(
+    ("status", "kind", "words"),
+    [(401, "password", "not right"), (429, "slow", "slow down"), (502, "garmin", "not right")],
+)
+def test_server_problems_in_words(store, status, kind, words):
+    session = FakeServer(status, {"error": kind, "message": "It is not right"})
+    result = Result()
+    client = ServerClient(session, "https://x.example", PASSWORD)
+    list(garmin.steps(store, client, result, since=SINCE, today=TODAY))
+    assert len(result.notes) == 1 and words in result.notes[0]
+
+
+def test_a_watch_without_some_health_data_still_gives_the_rest(store):
+    session = FakeServer()
+    client = ServerClient(session, "https://x.example", PASSWORD)
+    real = client._get
+
+    def get(path, params=None):
+        session.status, session.body = 200, None
+        if path == "/garmin/hrv":
+            session.status, session.body = 502, {"error": "refused", "message": "x"}
+        return real(path, params)
+
+    client._get = get
+    result = Result()
+    list(garmin.steps(store, client, result, since=SINCE, today=TODAY))
+    assert result.notes == ["Garmin has no hrv (403)"] and store.health_months("weight")
+
+
+@pytest.mark.parametrize("address", ["", "http://x.example", "https://a@x.example", "ftp://x"])
+def test_only_a_safe_server_address(address):
+    with pytest.raises(SourceProblem):
+        ServerClient(FakeServer(), address, PASSWORD)
+
+
+def test_average_heart_rate_per_day_is_asked_once(store):
+    asked = []
+
+    class Client(FakeGarmin):
+        def get_daily_heart_rate(self, day):
+            asked.append(day)
+            beats = [[n, 60 if n % 2 else 70] for n in range(400)] + [[401, None]]
+            return {"heartRateValues": beats[: 100 if day == date(2026, 11, 1) else None]}
+
+    sync(store, Client({}))
+    assert len(asked) == (TODAY - SINCE).days and TODAY not in asked
+    average = load_health(store)["average_hr"]
+    assert average[date(2026, 11, 2)] == 65
+    assert date(2026, 11, 1) not in average  # the watch was off for most of that day
+    asked.clear()
+    sync(store, Client({}))
+    assert asked == [TODAY - timedelta(days=2), TODAY - timedelta(days=1)]
 
 
 # --- keys

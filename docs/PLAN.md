@@ -1,20 +1,38 @@
 # Build plan
 
-No screens until the design examples are in.
 The reasons behind these choices are in [RESEARCH.md](RESEARCH.md). The features taken from Stamina are in
 [STAMINA.md](STAMINA.md).
 
 ## Shape of the app
 
-- Every friend runs their own copy on their own computer, with their own keys. Garmin's rules require
+- Every friend has their own copy of the data on their own device, with their own keys. Garmin's rules require
   this, and it means nobody else ever holds their health data.
-- Python 3.12, FastAPI and one SQLite file. Garmin's own client is Python too.
+- Python 3.12 and one SQLite file. The web app runs the same Python in the browser.
 - Licence: MIT, so friends can use and change it freely.
 - FIT files are read with `fitdecode` (MIT). Garmin's own FIT SDK has a licence that restricts
   redistribution.
 - Fixed rules choose the workout, so it can be tested and explained. AI analysis is a separate layer
   on top (see below).
 - Keys and data stay outside the repo folder, so they cannot be committed by accident.
+
+### The web app
+
+Built on 27 December 2026, see [web/README.md](../web/README.md). It is a web page that people open with a link
+and add to their home screen, with all data in their own browser. There are four pages: Today, Plan, Progress
+and Settings, and a short first start.
+
+- **The rules** run as Python in the browser. In Chrome's and Safari's engines on a Mac they give exactly the
+  same results as on the command line. Starting takes 1 to 2 seconds there.
+- **Garmin** refuses requests from web pages, so each person runs [a small server](../server/README.md) of their
+  own. It passes data on and keeps nothing.
+- **intervals.icu** does allow web pages. It gives MyWhoosh rides, or everything from a watch connected there.
+- **Plan:** a calendar file with reminders.
+- **Progress:** an export of a chosen period, made to give to an AI.
+- **Still to prove:** the speed on a real iPhone, and intervals.icu with a real account. Ask intervals.icu for
+  permission before many people use it.
+- **Still to make easier:** setting up the Garmin server without a terminal.
+
+The command line stays, for people who want no server at all.
 
 ## What a person fills in
 
@@ -96,7 +114,7 @@ from the person's own data.
 4. **Plan:** sports, free time, race or goal, fixed activities, extra races, easing off, days away.
    *Built on 26 December 2026, see [TRAINING_PLAN.md](TRAINING_PLAN.md). Tested with eight made-up people and one real Garmin account.*
 5. **Recovery:** sleep, breathing, mobility and strength.
-6. **Out:** calendar file and workout files.
+6. **Out:** workout files. The calendar file is done.
 7. **Personal AI analysis.**
 8. **Later:** race pacing. Swimming is in the plan already.
 

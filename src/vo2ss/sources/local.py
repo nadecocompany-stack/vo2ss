@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 
 from ..files import FileProblem, is_activity_file
@@ -13,24 +14,30 @@ from .common import Result, SourceProblem, open_zip, zip_activities
 
 
 def import_path(store: Store, path: Path) -> Result:
-    path = path.expanduser()
-    if path.is_dir():
-        files = sorted(p for p in path.rglob("*") if p.is_file() and is_activity_file(p.name))
-        result = Result()
-        for file in files:
-            result.add_file(store, file.read_bytes(), file.name, source="file")
-        return result
-    if not path.is_file():
-        raise SourceProblem(f"Not found: {path}")
-    if path.suffix.lower() == ".zip":
-        return _import_zip(store, path)
     result = Result()
-    result.add_file(store, path.read_bytes(), path.name, source="file")
+    for _ in steps(store, path, result):
+        pass
     return result
 
 
-def _import_zip(store: Store, path: Path) -> Result:
-    result = Result()
+def steps(store: Store, path: Path, result: Result) -> Iterator[None]:
+    """One activity file at a time, so that a screen can show how far it is."""
+    path = path.expanduser()
+    if path.is_dir():
+        files = sorted(p for p in path.rglob("*") if p.is_file() and is_activity_file(p.name))
+        for file in files:
+            result.add_file(store, file.read_bytes(), file.name, source="file")
+            yield
+        return
+    if not path.is_file():
+        raise SourceProblem(f"Not found: {path}")
+    if path.suffix.lower() == ".zip":
+        yield from _import_zip(store, path, result)
+        return
+    result.add_file(store, path.read_bytes(), path.name, source="file")
+
+
+def _import_zip(store: Store, path: Path, result: Result) -> Iterator[None]:
     try:
         archive = open_zip(path)
     except FileProblem as problem:
@@ -49,7 +56,7 @@ def _import_zip(store: Store, path: Path) -> Result:
                 source_id=source_id,
                 sport=sport,
             )
-    return result
+            yield
 
 
 def _strava_list(archive: zipfile.ZipFile) -> dict[str, tuple[str, str]]:

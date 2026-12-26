@@ -20,7 +20,17 @@ Series = dict[date, float]
 def load_health(store: Store) -> dict[str, Series]:
     """One number per day. Field names follow Garmin's Personal API description."""
     series: dict[str, Series] = {
-        name: {} for name in ("hrv", "resting_hr", "sleep_h", "weight_kg", "vo2max_garmin")
+        name: {}
+        for name in (
+            "hrv",
+            "resting_hr",
+            "highest_hr",
+            "average_hr",
+            "sleep_h",
+            "sleep_score",
+            "weight_kg",
+            "vo2max_garmin",
+        )
     }
 
     def put(name: str, day: object, value: object, low: float, high: float) -> None:
@@ -31,14 +41,28 @@ def load_health(store: Store) -> dict[str, Series]:
             except ValueError:
                 pass
 
+    # From intervals.icu first, so that Garmin itself wins on the same day.
+    for item in _items(store, "wellness"):
+        day, seconds = item.get("id"), item.get("sleepSecs")
+        put("hrv", day, item.get("hrv"), 5, 300)
+        put("resting_hr", day, item.get("restingHR"), 25, 120)
+        put("sleep_h", day, seconds and seconds / 3600, 1, 20)
+        put("sleep_score", day, item.get("sleepScore"), 1, 100)
+        put("weight_kg", day, item.get("weight"), 30, 300)
     for item in _items(store, "hrv", "hrvSummaries"):
         put("hrv", item.get("calendarDate"), item.get("lastNightAvg"), 5, 300)
     for item in _items(store, "summary", "data"):
-        resting = (item.get("heartRate") or {}).get("restingValue")
-        put("resting_hr", item.get("calendarDate"), resting, 25, 120)
+        beats = item.get("heartRate") or {}
+        put("resting_hr", item.get("calendarDate"), beats.get("restingValue"), 25, 120)
+        put("highest_hr", item.get("calendarDate"), beats.get("maxValue"), 40, 230)
+    for answer in store.health("heart_avg"):
+        for day, value in answer.items():
+            put("average_hr", day, value, 30, 200)
     for item in _items(store, "sleep"):
         seconds = item.get("sleepTimeSeconds")
         put("sleep_h", item.get("calendarDate"), seconds and seconds / 3600, 1, 20)
+        score = ((item.get("sleepScores") or {}).get("overall") or {}).get("value")
+        put("sleep_score", item.get("calendarDate"), score, 1, 100)
     for item in _items(store, "weight", "dailyWeightSummaries"):
         grams = (item.get("latestWeight") or {}).get("weight")
         put("weight_kg", item.get("summaryDate"), grams and grams / 1000, 30, 300)
@@ -93,6 +117,19 @@ def compare(series: Series, today: date, *, log: bool = False) -> dict:
         "normal_from": _back(middle - half, log),
         "normal_to": _back(middle + half, log),
     }
+
+
+def latest(series: Series, today: date) -> dict | None:
+    """The newest value of the last 3 days, next to what is usual: two thirds of the days."""
+    day = max((d for d in series if 0 <= (today - d).days <= 3), default=None)
+    if day is None:
+        return None
+    result: dict = {"day": day, "value": series[day]}
+    before = [v for d, v in series.items() if 0 < (day - d).days <= BASELINE_DAYS]
+    if len(before) >= MIN_BASELINE:
+        middle, spread = mean(before), stdev(before)
+        result |= {"usual_from": middle - spread, "usual_to": middle + spread}
+    return result
 
 
 def _scale(log: bool):

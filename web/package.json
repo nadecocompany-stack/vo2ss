@@ -1,0 +1,11 @@
+{
+  "name": "vo2ss-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.0"
+  }
+}

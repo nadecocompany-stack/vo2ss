@@ -10,7 +10,7 @@ from vo2ss.cli import main
 from vo2ss.duplicates import refresh_duplicates
 from vo2ss.metrics import Metrics, pace
 from vo2ss.model import Activity
-from vo2ss.recovery import compare, load_health, unread_health
+from vo2ss.recovery import compare, latest, load_health, unread_health
 from vo2ss.report import as_text, build
 from vo2ss.store import Store
 from vo2ss.summary import LONGEST_ACTIVITY_S, summarize
@@ -396,3 +396,12 @@ def test_pace_text():
 def test_impossible_pace_is_refused(text):
     with pytest.raises(SystemExit):
         main(["profile", f"--threshold-pace={text}"])
+
+
+def test_latest_value_next_to_what_is_usual():
+    today = date(2026, 12, 1)
+    series = {today - timedelta(days=n): 50 + n % 3 for n in range(1, 40)}
+    assert latest(series, today)["value"] == 51  # last night has no value yet
+    assert latest(series, today)["usual_from"] < 51 < latest(series, today)["usual_to"]
+    assert latest(series, today + timedelta(days=5)) is None  # too old to show as now
+    assert "usual_from" not in latest({today: 50}, today)
