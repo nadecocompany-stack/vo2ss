@@ -1,0 +1,151 @@
+/* VO-2SS design tokens. The same values are in tokens.json: change both.
+   Dark is the main look. Use data-theme="light" on <html>, or on one part of the page, for light.
+   data-theme="auto" on <html> follows the computer. */
+
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("fonts/HankenGrotesk-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url("fonts/DMMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Mono";
+  src: url("fonts/DMMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  /* Type */
+  --vo-font-sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --vo-font-mono: "DM Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  --vo-size-xs: 0.75rem;
+  --vo-leading-xs: 1.4;
+  --vo-size-s: 0.875rem;
+  --vo-leading-s: 1.5;
+  --vo-size-m: 1rem;
+  --vo-leading-m: 1.55;
+  --vo-size-l: 1.25rem;
+  --vo-leading-l: 1.4;
+  --vo-size-xl: 1.75rem;
+  --vo-leading-xl: 1.2;
+  --vo-size-2xl: 2.5rem;
+  --vo-leading-2xl: 1.1;
+  --vo-size-3xl: 4rem;
+  --vo-leading-3xl: 1;
+  --vo-weight-text: 400;
+  --vo-weight-strong: 500;
+  --vo-weight-heading: 600;
+  --vo-tracking-large: -0.04em;
+  --vo-tracking-label: 0.08em;
+
+  /* Space */
+  --vo-space-1: 4px;
+  --vo-space-2: 8px;
+  --vo-space-3: 12px;
+  --vo-space-4: 16px;
+  --vo-space-5: 24px;
+  --vo-space-6: 32px;
+  --vo-space-7: 48px;
+  --vo-space-8: 72px;
+  --vo-space-9: 112px;
+
+  /* Corners */
+  --vo-radius-none: 0px;
+  --vo-radius-s: 2px;
+
+  /* Lines */
+  --vo-stroke-hair: 1px;
+  --vo-stroke-icon: 1.25px;
+  --vo-stroke-data: 1.5px;
+
+  /* Movement */
+  --vo-time: 180ms;
+  --vo-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Dark, the main look */
+:root,
+[data-theme="dark"] {
+  --vo-bg: #050606;
+  --vo-surface: #0c0d0d;
+  --vo-sunken: #000000;
+  --vo-ink: #e9ebe8;
+  --vo-ink-2: #a3a8a5;
+  --vo-ink-3: #7d8380;
+  --vo-line: #232626;
+  --vo-line-2: #626865;
+  --vo-signal: #ff4a2a;
+  --vo-on-signal: #050606;
+  --vo-easy: #6b706e;
+  --vo-moderate: #a6aba8;
+  --vo-hard: #f4f6f3;
+  --vo-run: #c19ad1;
+  --vo-ride: #4a6cab;
+  --vo-swim: #a8eee8;
+  --vo-strength: #808e4d;
+  --vo-recovery-low: #e6c667;
+  --vo-recovery-normal: #8f9593;
+  --vo-recovery-high: #3a7da0;
+  --vo-glow: 0 0 10px rgb(255 74 42 / 0.55);
+  color-scheme: dark;
+}
+
+/* Light: the same block twice, once chosen and once for the computer's setting */
+:root[data-theme="light"],
+[data-theme="light"] {
+  --vo-bg: #d4d6d5;
+  --vo-surface: #dfe1e0;
+  --vo-sunken: #c6c9c8;
+  --vo-ink: #0a0b0b;
+  --vo-ink-2: #3a3e3d;
+  --vo-ink-3: #4f5453;
+  --vo-line: #b4b8b7;
+  --vo-line-2: #6b706f;
+  --vo-signal: #b02307;
+  --vo-on-signal: #ffffff;
+  --vo-easy: #6c716f;
+  --vo-moderate: #454948;
+  --vo-hard: #0a0b0b;
+  --vo-run: #350d39;
+  --vo-ride: #3371a2;
+  --vo-swim: #1a4846;
+  --vo-strength: #7c6b26;
+  --vo-recovery-low: #8a6a10;
+  --vo-recovery-normal: #6b706f;
+  --vo-recovery-high: #174f6b;
+  --vo-glow: none;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="auto"] {
+    --vo-bg: #d4d6d5;
+    --vo-surface: #dfe1e0;
+    --vo-sunken: #c6c9c8;
+    --vo-ink: #0a0b0b;
+    --vo-ink-2: #3a3e3d;
+    --vo-ink-3: #4f5453;
+    --vo-line: #b4b8b7;
+    --vo-line-2: #6b706f;
+    --vo-signal: #b02307;
+    --vo-on-signal: #ffffff;
+    --vo-easy: #6c716f;
+    --vo-moderate: #454948;
+    --vo-hard: #0a0b0b;
+    --vo-run: #350d39;
+    --vo-ride: #3371a2;
+    --vo-swim: #1a4846;
+    --vo-strength: #7c6b26;
+    --vo-recovery-low: #8a6a10;
+    --vo-recovery-normal: #6b706f;
+    --vo-recovery-high: #174f6b;
+    --vo-glow: none;
+    color-scheme: light;
+  }
+}

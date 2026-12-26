@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VO-2SS brand kit</title>
+<link rel="icon" href="logo/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--vo-bg);color:var(--vo-ink);font:400 var(--vo-size-m)/var(--vo-leading-m) var(--vo-font-sans)}
+h1,h2,h3,p,ul,dl,dd,figure,table{margin:0;padding:0}
+h1{font:400 clamp(32px,5vw,64px)/1.02 var(--vo-font-mono);letter-spacing:var(--vo-tracking-large);text-wrap:balance}
+h2,h3,.label,th,summary,.btn,.choice button,dt{font:400 var(--vo-size-xs)/1.4 var(--vo-font-mono);letter-spacing:var(--vo-tracking-label);text-transform:uppercase}
+h2{color:var(--vo-ink);display:flex;gap:10px;align-items:center;align-self:start}
+h2:before{content:"";width:7px;height:7px;background:var(--vo-ink)}
+h3{color:var(--vo-ink)}
+p{max-width:62ch;text-wrap:pretty}
+code,.mono{font-family:var(--vo-font-mono)}code{font-size:.92em}
+.soft{color:var(--vo-ink-2)}.small{font-size:var(--vo-size-s);line-height:var(--vo-leading-s)}
+.label{color:var(--vo-ink-3)}
+.icon{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.25;stroke-linecap:square;stroke-linejoin:miter}
+:focus-visible{outline:1px solid var(--vo-ink);outline-offset:3px}
+.skip{position:absolute;left:-999px}.skip:focus{left:16px;top:16px;background:var(--vo-surface);padding:8px 16px;z-index:9}
+.wrap{max-width:1320px;margin:0 auto;padding:0 var(--vo-space-6)}
+header.wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:var(--vo-space-5);padding-bottom:var(--vo-space-5);position:relative;z-index:2}
+header img{height:36px;display:block}
+.choice{display:inline-flex;border:1px solid var(--vo-line-2)}
+.choice button{color:var(--vo-ink-2);background:none;border:0;padding:10px 14px;cursor:pointer}
+.choice button+button{border-left:1px solid var(--vo-line-2)}
+.choice button:hover{color:var(--vo-ink)}.choice button[aria-pressed=true]{background:var(--vo-ink);color:var(--vo-bg)}
+.hero{position:relative;margin-top:-85px}
+.hero canvas{display:block;width:100%;height:min(94vh,860px);min-height:620px}
+.hero .text{position:absolute;left:0;right:0;bottom:var(--vo-space-7)}
+.hero h1{max-width:11ch}
+.hero p{margin-top:var(--vo-space-4);max-width:34ch}
+section{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--vo-space-5) var(--vo-space-7);padding:var(--vo-space-7) 0 var(--vo-space-8);border-top:1px solid var(--vo-line-2)}
+section>div{display:grid;gap:var(--vo-space-6);min-width:0}
+.lead{font:400 var(--vo-size-xl)/1.25 var(--vo-font-mono);letter-spacing:var(--vo-tracking-large);max-width:36ch}
+.stack{display:grid;gap:var(--vo-space-2);align-content:start}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--vo-space-6)}
+.card{background:var(--vo-surface);border:1px solid var(--vo-line);padding:var(--vo-space-5);min-width:0;position:relative}
+.card:before{content:"";position:absolute;left:-1px;top:-1px;width:7px;height:7px;background:var(--vo-line-2)}
+.card.now{border-color:var(--vo-signal)}.card.now:before{background:var(--vo-signal);box-shadow:var(--vo-glow)}
+table{border-collapse:collapse;width:100%;font-size:var(--vo-size-s);line-height:1.5}
+th{text-align:left;color:var(--vo-ink-3)}th,td{padding:10px 16px 10px 0;border-bottom:1px solid var(--vo-line);vertical-align:top}tr>:last-child{padding-right:0}
+.num{text-align:right;white-space:nowrap}td.num{font-family:var(--vo-font-mono)}
+.scroll{overflow-x:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:1px;background:var(--vo-line-2);border:1px solid var(--vo-line-2)}
+.plate{display:flex;align-items:center;justify-content:center;gap:var(--vo-space-6);min-height:220px;padding:var(--vo-space-5);flex-wrap:wrap}
+.plate.l{background:#d4d6d5}.plate.d{background:#050606}.plate img{display:block;max-width:100%}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:var(--vo-space-5) var(--vo-space-4)}
+.sw i{display:block;height:72px;border:1px solid transparent}.sw i.edge{border-color:var(--vo-line-2)}
+.sw b{display:flex;align-items:center;gap:6px;font-weight:500;font-size:var(--vo-size-s);margin-top:8px}
+.sw b .icon{width:18px;height:18px}
+.sw .label{text-transform:none;letter-spacing:0}
+.group{display:grid;gap:var(--vo-space-4)}
+.dot{display:inline-block;width:8px;height:8px;background:var(--vo-signal);box-shadow:var(--vo-glow);flex:none}
+.spec>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px var(--vo-space-5);align-items:baseline;padding:12px 0;border-bottom:1px solid var(--vo-line)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:1px;background:var(--vo-line);border:1px solid var(--vo-line)}
+.icons div{display:grid;justify-items:start;gap:20px;background:var(--vo-bg);padding:12px}
+.icons .icon{width:32px;height:32px}
+.bar{display:block;height:8px;background:var(--vo-ink)}
+.chart{position:relative}.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:400 12px var(--vo-font-mono);fill:var(--vo-ink-3)}.chart text.name{fill:var(--vo-ink)}
+.chart .grid{stroke:var(--vo-line);stroke-width:1}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;margin-bottom:var(--vo-space-5)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:var(--vo-size-s);color:var(--vo-ink-2);margin-top:var(--vo-space-4);list-style:none}
+.legend li{display:flex;align-items:center;gap:8px}
+.key{width:10px;height:10px;flex:none}
+details{margin-top:var(--vo-space-4);font-size:var(--vo-size-s)}summary{cursor:pointer;color:var(--vo-ink-2);width:max-content}
+details .scroll{max-height:260px;overflow:auto;margin-top:8px}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--vo-bg);border:1px solid var(--vo-ink);padding:8px 12px;font:400 12px/1.6 var(--vo-font-mono);white-space:pre;opacity:0}
+.shares{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;margin-top:var(--vo-space-4)}
+.shares dt{display:flex;gap:8px;align-items:center;color:var(--vo-ink-2)}
+.shares dd{font:400 var(--vo-size-xl)/1.3 var(--vo-font-mono);letter-spacing:-.04em}
+.ranges{display:grid;gap:var(--vo-space-5)}
+.ranges>div>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ranges svg{display:block;width:100%;height:44px;overflow:visible}
+.ranges text{font:400 12px var(--vo-font-mono);fill:var(--vo-ink-3)}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:var(--vo-size-s)}.state svg{width:10px;height:10px;flex:none}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px;cursor:pointer;border:1px solid var(--vo-ink);background:var(--vo-ink);color:var(--vo-bg)}
+.btn:hover{background:var(--vo-ink-2);border-color:var(--vo-ink-2)}
+.btn.two{background:none;color:var(--vo-ink);border-color:var(--vo-line-2)}.btn.two:hover{border-color:var(--vo-ink)}
+.btn.three{background:none;color:var(--vo-ink);border-color:transparent;padding:0 4px;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+.btn:disabled{background:none;border:1px dashed var(--vo-line-2);color:var(--vo-ink-3);cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:var(--vo-space-3);align-items:center}
+.today h4{margin:var(--vo-space-3) 0 0;font:400 var(--vo-size-xl)/1.2 var(--vo-font-mono);letter-spacing:var(--vo-tracking-large)}
+.today dl{display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px 16px;font-size:var(--vo-size-s);margin-top:var(--vo-space-5)}
+.today dt{color:var(--vo-ink-3);padding-top:2px}
+.ev{display:inline-flex;align-items:center;gap:8px}.ev svg{width:34px;height:10px}
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:28px;margin:0;background:repeating-linear-gradient(90deg,var(--vo-line-2) 0 1px,transparent 1px calc((100% - 1px)/27)) 0 100%/100% 9px no-repeat;border-bottom:1px solid var(--vo-line-2);cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:28px;background:var(--vo-ink);border:0}
+input[type=range]::-moz-range-thumb{width:9px;height:28px;background:var(--vo-ink);border:0;border-radius:0}
+.file{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:0 24px;font-size:var(--vo-size-s)}.file>*{padding:9px 0;border-bottom:1px solid var(--vo-line)}
+footer.wrap{padding-bottom:var(--vo-space-8)}
+@media(max-width:820px){
+ .wrap{padding:0 var(--vo-space-4)}section{grid-template-columns:minmax(0,1fr);padding:var(--vo-space-6) 0 var(--vo-space-7)}
+ .card{padding:var(--vo-space-4)}.lead{font-size:22px}
+ .spec>div{grid-template-columns:minmax(0,1fr)}
+ .file{grid-template-columns:minmax(0,1fr)}.file>:nth-child(odd){border:0;padding-bottom:0}.file>:nth-child(even){padding-top:0}
+ .sw{grid-template-columns:repeat(2,minmax(0,1fr))}.today dl{grid-template-columns:minmax(0,1fr);gap:2px}.today dd{margin-bottom:10px}
+ .hero .text{bottom:var(--vo-space-5)}header img{height:28px}
+ #sim{display:grid;grid-template-columns:1fr 1fr}#sim button{border:0}
+}
+.box{height:72px;background:var(--vo-surface);border:1px solid var(--vo-line-2);margin-bottom:6px}
+.icons{background:none;border:0;gap:1px;padding:1px}.icons div{box-shadow:0 0 0 1px var(--vo-line)}
+@media(min-width:760px){.pair{grid-template-columns:1fr 1fr}}
+.plate.motion{padding:0;background:var(--vo-bg)}.plate.motion canvas{display:block;width:100%;aspect-ratio:1;max-width:560px}
+header.wrap,.hero{color:var(--vo-ink)}header.wrap{background:none}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the brand kit</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-run" viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="1.75"/><path d="M7 9.5 10.5 7.5 13.5 8.5 11 13.5 14.5 16 13.5 21"/><path d="M13.5 8.5 15.5 11.5 18.5 11.5"/><path d="M11 13.5 9.5 17 5 17.5"/></symbol><symbol id="i-ride" viewBox="0 0 24 24"><circle cx="5.5" cy="16" r="3.75"/><circle cx="18.5" cy="16" r="3.75"/><path d="M5.5 16 9 9.5H15.5L11.5 16H5.5"/><path d="M9 9.5 11.5 16"/><path d="M18.5 16 15 7H17.5"/><path d="M7.5 7.5H10"/><path d="M8.5 7.5 9 9.5"/></symbol><symbol id="i-swim" viewBox="0 0 24 24"><circle cx="17.5" cy="8.5" r="1.75"/><path d="M4 13.5 11 9.5 8 6 12.5 5"/><path d="M11 9.5 14.5 13"/><path d="M3 16.5C4.5 15 6 15 7.5 16.5S10.5 18 12 16.5 15 15 16.5 16.5 19.5 18 21 16.5"/><path d="M6 20.5C7 19.7 8 19.7 9 20.5S11 21.3 12 20.5 14 19.7 15 20.5 17 21.3 18 20.5"/></symbol><symbol id="i-strength" viewBox="0 0 24 24"><path d="M8 12H16"/><rect x="5" y="6.5" width="3" height="11" /><rect x="16" y="6.5" width="3" height="11" /><path d="M2.5 9.5V14.5M21.5 9.5V14.5"/></symbol><symbol id="i-rest" viewBox="0 0 24 24"><path d="M3 18V7"/><path d="M3 15H21V18"/><path d="M21 15V13A3 3 0 0 0 18 10H10V15"/><circle cx="6.5" cy="11.5" r="1.5"/></symbol><symbol id="i-sleep" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 1 1 9.5 4.5 6.5 6.5 0 0 0 19.5 14.5Z"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C7 16.5 3.5 13.3 3.5 9.3A4.3 4.3 0 0 1 12 7.6 4.3 4.3 0 0 1 20.5 9.3C20.5 13.3 17 16.5 12 20Z"/></symbol><symbol id="i-variation" viewBox="0 0 24 24"><path d="M2.5 13H6L8 7.5 11 18.5 14 5.5 16 13H18"/><path d="M18 11.5h3v3h-3z"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><path d="M3.5 7.5 9 16.5 17 8"/><path d="M17 5h3.5v3.5H17z"/></symbol><symbol id="i-week" viewBox="0 0 24 24"><path d="M5 20V14M9.7 20V9M14.3 20V12M19 20V5"/></symbol><symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10H20.5M8 3V6.5M16 3V6.5"/><path d="M14 13.5h3v3h-3z"/></symbol><symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7V12L15.5 14"/></symbol><symbol id="i-why" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11V16.5"/><path d="M12 7.6V7.7"/></symbol><symbol id="i-easier" viewBox="0 0 24 24"><path d="M12 4V20M5.5 13.5 12 20 18.5 13.5"/></symbol><symbol id="i-data" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7.5" ry="2.75"/><path d="M4.5 6V18C4.5 19.5 7.9 20.75 12 20.75S19.5 19.5 19.5 18V6"/><path d="M4.5 12C4.5 13.5 7.9 14.75 12 14.75S19.5 13.5 19.5 12"/></symbol><symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 11A8.2 8.2 0 0 1 19 8M20 13A8.2 8.2 0 0 1 5 16"/><path d="M19.5 4V8.5H15M4.5 20V15.5H9"/></symbol><symbol id="i-careful" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3Z"/><path d="M12 10V14.5"/><path d="M12 17V17.1"/></symbol><symbol id="i-private" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10"/><path d="M8 10.5V8A4 4 0 0 1 16 8V10.5"/></symbol><symbol id="ev-0" viewBox="0 0 34 10"><path d="M2 5H32" stroke="var(--vo-ink)" stroke-width="1.5" stroke-linecap="round"/></symbol><symbol id="ev-1" viewBox="0 0 34 10"><rect x="1" y="1.5" width="7" height="7" fill="var(--vo-ink)"/><rect x="13" y="1.5" width="7" height="7" fill="none" stroke="var(--vo-line-2)"/><rect x="25" y="1.5" width="7" height="7" fill="none" stroke="var(--vo-line-2)"/></symbol><symbol id="ev-2" viewBox="0 0 34 10"><rect x="1" y="1.5" width="7" height="7" fill="var(--vo-ink)"/><rect x="13" y="1.5" width="7" height="7" fill="var(--vo-ink)"/><rect x="25" y="1.5" width="7" height="7" fill="none" stroke="var(--vo-line-2)"/></symbol><symbol id="ev-3" viewBox="0 0 34 10"><rect x="1" y="1.5" width="7" height="7" fill="var(--vo-ink)"/><rect x="13" y="1.5" width="7" height="7" fill="var(--vo-ink)"/><rect x="25" y="1.5" width="7" height="7" fill="var(--vo-ink)"/></symbol></svg>
+<header class="wrap" data-theme="dark">
+  <picture id="logo"><img src="logo/logo-on-dark.svg" alt="VO-2SS"></picture>
+  <div class="choice" id="theme" role="group" aria-label="Light or dark"><button data-v="dark">Dark</button><button data-v="light">Light</button></div>
+</header>
+
+<main id="main">
+<div class="hero" data-theme="dark">
+  <canvas id="noise" role="img" aria-label="A grainy black and white figure of a runner. Small orange points follow the body. Thin frames mark the head, the heart and the knee."></canvas>
+  <div class="wrap text"><h1>Your body, read line by line.</h1><p class="soft">Brand kit for VO-2SS, a free training app that runs on your own computer.</p></div>
+</div>
+
+<div class="wrap">
+
+<section><h2>The idea</h2><div>
+  <p class="lead">VO-2SS is a scanner for training. It reads the noise of your body, sets a few exact points, and says what to do now.</p>
+  <div class="cols">
+    <div class="stack"><h3>Grain</h3><p class="soft">Raw data. Dark, grey and restless. The body is there, but you cannot read it yet.</p></div>
+    <div class="stack"><h3>Line</h3><p class="soft">The measurement. Thin, straight and exact. It never decorates.</p></div>
+    <div class="stack"><h3>Point</h3><p class="soft">What is measured now. Small and orange-red. If everything lights up, nothing does.</p></div>
+  </div>
+  <div class="stack"><h3>What the references share</h3>
+  <p class="soft">They look different, but they have the same base: almost no colour, a moving body in grain and blur, hairlines that connect points, small technical type, and one light that shows where to look. VO-2SS takes all of that and goes to the dark side of it. The light version is concrete grey, not white. Only the pictures stay dark there: the same picture, 7% lighter.</p></div>
+</div></section>
+
+<section><h2>Logo</h2><div>
+  <p class="lead">The O of oxygen, drawn in points. It breathes, folds and never stands quite still.</p>
+  <div><div class="pair"><div class="plate motion" data-theme="dark"><canvas data-vo-mark role="img" aria-label="The moving mark: a ring of white points that folds like cloth. One orange point travels round it."></canvas></div><div class="plate motion" data-theme="light"><canvas data-vo-mark role="img" aria-label="The same moving mark in black points on grey."></canvas></div></div>
+  <div class="row" style="margin-top:16px;justify-content:space-between"><p class="soft small">Thousands of points are your data. The orange one is now. The movement takes 16 seconds and then starts again without a jump.</p><button class="btn two" id="play">Pause</button></div></div>
+  <div class="pair">
+    <div class="plate l"><img src="logo/logo-on-light.svg" height="64" alt="Logo on light"></div>
+    <div class="plate d"><img src="logo/logo-on-dark.svg" height="64" alt="Logo on dark"></div>
+    <div class="plate l"><img src="logo/app-icon.svg" height="128" alt="App icon"><img src="logo/app-icon-light.svg" height="128" alt="Light app icon" style="border-radius:29px;box-shadow:0 0 0 1px #6b706f"></div>
+    <div class="plate d"><img src="logo/app-icon.svg" height="128" alt="App icon on dark" style="border-radius:29px;box-shadow:0 0 0 1px #6b706f"><img src="logo/app-icon-light.svg" height="128" alt="Light app icon on dark"></div>
+    <div class="plate l"><img src="logo/mark-on-light.svg" height="96" alt="Mark"><img src="logo/mark-small-on-light.svg" height="32" alt="Small mark, 32 pixels"><img src="logo/mark-small-on-light.svg" height="24" alt="24 pixels"><img src="logo/mark-small-on-light.svg" height="16" alt="16 pixels"></div>
+    <div class="plate d"><img src="logo/mark-on-dark.svg" height="96" alt="Mark on dark"><img src="logo/mark-small-on-dark.svg" height="32" alt="Small mark on dark, 32 pixels"><img src="logo/mark-small-on-dark.svg" height="24" alt="24 pixels"><img src="logo/mark-small-on-dark.svg" height="16" alt="16 pixels"></div>
+  </div>
+  <ul class="small soft" style="padding-left:18px">
+    <li>Let the mark move where it has room and nothing else moves, such as a start or waiting screen. Everywhere else it stands still.</li>
+    <li>For people who ask their computer for less movement it always stands still.</li>
+    <li>Use the small mark under 40 pixels. It has 15 blocks and one point.</li>
+    <li>Keep free space around the logo, at least as wide as the letter O.</li>
+    <li>If only one colour is possible, use <code>mark-one-colour.svg</code>.</li>
+    <li>Do not change the colour of the point, and do not put the ring on a photo.</li>
+  </ul>
+</div></section>
+
+<section><h2>Voice</h2><div>
+  <p class="lead">Plain, honest and short. The look is a machine. The words are a good coach.</p>
+  <div class="scroll"><table>
+    <thead><tr><th style="width:22%">When</th><th style="width:42%">We say</th><th>We do not say</th></tr></thead>
+    <tbody>
+    <tr><td>Advice</td><td>Easy ride, 60 minutes. Your HRV was below your normal range this week.</td><td class="soft">Your body is begging for a break!</td></tr>
+    <tr><td>Not proven</td><td>This is normal coaching practice, not a proven limit.</td><td class="soft">Science says you must rest.</td></tr>
+    <tr><td>Missing data</td><td>No sleep data for last night. Today’s advice does not use it.</td><td class="soft">Oops! Something went wrong.</td></tr>
+    <tr><td>Missed workout</td><td>You missed Tuesday. The plan moves on from today.</td><td class="soft">Don’t break your streak!</td></tr>
+    <tr><td>Good result</td><td>Your best 20 minutes in a year: 262 W.</td><td class="soft">You crushed it!</td></tr>
+    </tbody></table></div>
+  <div class="cols">
+    <div class="stack"><h3>First what, then why</h3><p class="soft">Start with the thing to do. Give the reason in the next sentence.</p></div>
+    <div class="stack"><h3>Always show how sure we are</h3><p class="soft">Strong, moderate, weak or judgement. Never hide a guess behind a number.</p></div>
+    <div class="stack"><h3>Simple words</h3><p class="soft">Short sentences. Explain a term the first time. No exclamation marks, no emoji, no guilt.</p></div>
+  </div>
+</div></section>
+
+<section><h2>Colour</h2><div>
+  <p class="lead">Black, grey and one light. Other colours only appear in charts, and never without a word, icon or shape.</p>
+  <div class="row"><span class="small soft" id="simlabel">See this page as</span>
+    <div class="choice" id="sim" role="group" aria-labelledby="simlabel" style=""><button data-v="">Full colour</button><button data-v="deutan">No green</button><button data-v="protan">No red</button><button data-v="tritan">No blue</button></div></div>
+  <div class="group"><h3>Signal</h3>
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:20px"><span class="dot" style="width:16px;height:16px;margin-top:5px"></span>
+    <p class="soft">For what is measured now: today’s value, today’s workout, the frame around it. Use it small, as a point or a hairline, never as a large area and never for a normal button. In the dark a point may glow. On light it is a deeper red, so that it stays readable.</p></div></div>
+  <div class="group"><h3>Base</h3><div class="sw" data-set="bg surface sunken ink ink-2 ink-3 line line-2 signal"></div></div>
+  <div class="group"><h3>Training: easy, moderate, hard</h3><p class="soft small">No colour, only strength. The harder the training, the more it stands out from the page. In charts the lines also get thicker, so it works in print and for everyone.</p><div class="sw" data-set="easy moderate hard"></div></div>
+  <div class="group"><h3>Sport</h3><div class="sw" data-set="run ride swim strength"></div></div>
+  <div class="group"><h3>Recovery: low, normal, high</h3><p class="soft small">Not red and green. Normal is grey because nothing needs your attention. Low is yellow with a triangle down. High is blue with a triangle up.</p><div class="sw" data-set="recovery-low recovery-normal recovery-high"></div></div>
+  <div class="group"><h3>Contrast</h3>
+    <p class="soft small">WCAG AA asks 4.5 for text and 3 for shapes that you need to understand the page. This table is calculated from the tokens when the page opens. Each number is the lowest of the page and card backgrounds.</p>
+    <div class="scroll"><table id="contrast"><thead><tr><th>Colour</th><th>Used for</th><th class="num">Needs</th><th class="num">Light</th><th class="num">Dark</th></tr></thead><tbody></tbody></table></div>
+    <p class="soft small" id="cvd"></p></div>
+</div></section>
+
+<section><h2>Type</h2><div>
+  <div class="cols">
+    <div class="stack"><p style="font-size:64px;line-height:1;letter-spacing:-.03em">Aa 123</p><h3>Hanken Grotesk</h3><p class="soft small">For sentences, and only for sentences. Weights 400 and 500.</p></div>
+    <div class="stack"><p class="mono" style="font-size:64px;line-height:1;letter-spacing:-.04em">Aa 123</p><h3>DM Mono</h3><p class="soft small">The voice of the machine: titles, numbers, labels, buttons and axes. Weights 400 and 500.</p></div>
+  </div>
+  <div class="spec" id="sizes"></div>
+  <div class="cols">
+    <div class="stack"><h3>Figures line up</h3><p class="soft small">Every figure in DM Mono is equally wide, so times and paces stay in their column. Align numbers to the right.</p></div>
+    <div class="scroll"><table><thead><tr><th>Best effort</th><th class="num">Time</th><th class="num">Pace /km</th></tr></thead><tbody>
+      <tr><td>1 km</td><td class="num">3:41</td><td class="num">3:41</td></tr><tr><td>5 km</td><td class="num">20:17</td><td class="num">4:03</td></tr><tr><td>10 km</td><td class="num">42:08</td><td class="num">4:13</td></tr><tr><td>Half marathon</td><td class="num">1:34:51</td><td class="num">4:30</td></tr></tbody></table></div>
+  </div>
+  <p class="soft small">Large type is DM Mono, weight 400, set close together. Capitals are only for short labels, with a little space between the letters. Both fonts are free under the SIL Open Font License. The files and licences are in <code>fonts/</code>.</p>
+</div></section>
+
+<section><h2>Space and shape</h2><div>
+  <div class="cols">
+    <div class="stack"><h3>Space</h3><p class="soft small">Steps of 4. When in doubt, take the bigger step.</p><div id="space" class="stack" style="margin-top:8px"></div></div>
+    <div class="stack"><h3>Corners</h3><p class="soft small">Square. A card, button or frame has hard corners and one filled point at the top left. 2 px is only for the edge of a photo.</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px" id="radius"></div></div>
+  </div>
+  <div class="cols">
+    <div class="stack"><h3>Lines</h3>
+      <svg viewBox="0 0 300 96" style="width:100%;max-width:300px" aria-hidden="true"><g stroke="var(--vo-ink)" stroke-linecap="round"><path d="M0 12H120" stroke-width="1"/><path d="M0 48H120" stroke-width="1.25"/><path d="M0 84H120" stroke-width="1.5"/></g><g fill="var(--vo-ink-2)" font-size="14"><text x="140" y="17">1 px, edges and grid</text><text x="140" y="53">1.25 px, icons</text><text x="140" y="89">1.5 px, data</text></g></svg></div>
+    <div class="stack"><h3>Depth and grain</h3><p class="soft small">No shadows and no gradients. Depth comes from a hairline and a slightly lighter black. Only a measuring point may glow, and only in the dark.</p><p class="soft small">Photos are black and white, dark, grainy and moving, with no recognisable face. Points and frames go on top, on a real part of the body, never at random. Grain never goes behind small text or a chart. In the light version a photo is the same, only 7% lighter.</p></div>
+  </div>
+</div></section>
+
+<section><h2>Icons</h2><div>
+  <p class="soft">Drawn on 24 by 24 pixels with one hairline, straight ends and hard corners. No fills and no emoji. An icon always has a word next to it, except in a very small table.</p>
+  <div class="icons" id="icons"></div>
+</div></section>
+
+<section><h2>Charts</h2><div>
+  <p class="soft">Charts look like a measuring device: hairlines, ticks and separate lines instead of solid blocks. The orange-red point is always now. Every number can also be read as text or in a table. All numbers here are made up.</p>
+  <figure class="card"><div class="head"><h3>A line over time</h3><span class="label">Load per day, last 90 days</span></div><div class="chart" id="c-line" style="height:280px"></div><details><summary>Show as table</summary><div class="scroll" id="t-line"></div></details></figure>
+  <figure class="card"><div class="head"><h3>Bars per week</h3><span class="label">Hours, last 12 weeks</span></div><div class="chart" id="c-bars" style="height:260px"></div><ul class="legend" id="l-bars"></ul><details><summary>Show as table</summary><div class="scroll" id="t-bars"></div></details></figure>
+  <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
+  <figure class="card"><div class="head"><h3>Intensity shares</h3><span class="label">Time, last 4 weeks</span></div>
+    <div class="chart" id="c-int" style="height:92px"></div>
+    <dl class="shares"><div><dt><i class="key" style="background:var(--vo-easy)"></i>Easy</dt><dd>78%</dd></div><div><dt><i class="key" style="background:var(--vo-moderate)"></i>Moderate</dt><dd>14%</dd></div><div><dt><i class="key" style="background:var(--vo-hard)"></i>Hard</dt><dd>8%</dd></div></dl>
+    <p class="soft small" style="margin-top:20px">100 lines, one for each percent. Harder is stronger, longer and thicker. The mark at 70 is a limit from the rules, never a goal to beat.</p></figure>
+  <figure class="card"><div class="head"><h3>A value and your normal range</h3><span class="label">Today</span></div>
+    <div class="ranges" id="ranges"></div>
+    <p class="soft small" style="margin-top:20px">The brackets are your own normal range, not that of other people. The point is now. The shape and colour below say what it means for your recovery.</p></figure>
+  </div>
+</div></section>
+
+<section><h2>Loose pieces</h2><div>
+  <p class="soft">Examples that show how the parts work together. They are not screens. Those come later.</p>
+  <div class="cols">
+    <article class="card now today"><span class="label">Today</span><h4>Easy ride, 60 minutes</h4>
+      <dl><dt>Why</dt><dd>Your HRV was below your normal range in the last 7 days.</dd><dt>Data used</dt><dd>HRV, resting heart rate, 23 workouts</dd><dt>Evidence</dt><dd><span class="ev"><svg viewBox="0 0 34 10" aria-hidden="true"><use href="#ev-2"/></svg>Moderate</span></dd><dt>Easier option</dt><dd>Recovery ride, 30 minutes</dd></dl></article>
+    <div class="stack" style="gap:24px">
+      <div class="row"><button class="btn">Save answers</button><button class="btn two"><svg class="icon"><use href="#i-sync"/></svg>Sync now</button><button class="btn three">Show me why</button><button class="btn" disabled>Syncing</button></div>
+      <div class="stack"><label for="min" class="row" style="justify-content:space-between"><span>Time today</span><output class="mono" id="mino">60 min</output></label><input type="range" id="min" min="15" max="150" step="5" value="60"></div>
+      <div class="row soft small" style="flex-wrap:nowrap;align-items:flex-start"><svg class="icon"><use href="#i-careful"/></svg><span>Garmin did not accept your key. Make a new one, then sync again. Your data is still here.</span></div>
+    </div>
+  </div>
+  <div class="stack"><h3>How sure we are</h3><div class="row" style="gap:12px 32px">
+    <span class="ev"><svg viewBox="0 0 34 10" aria-hidden="true"><use href="#ev-3"/></svg>Strong</span><span class="ev"><svg viewBox="0 0 34 10" aria-hidden="true"><use href="#ev-2"/></svg>Moderate</span><span class="ev"><svg viewBox="0 0 34 10" aria-hidden="true"><use href="#ev-1"/></svg>Weak</span><span class="ev"><svg viewBox="0 0 34 10" aria-hidden="true"><use href="#ev-0"/></svg>Judgement</span></div>
+    <p class="soft small">Judgement is a line instead of points: it is experience, not the lowest step of proof.</p></div>
+</div></section>
+
+<section><h2>Files</h2><div><div class="file">
+  <code>tokens.css</code><span class="soft">Colours, type, space and corners for a web page, in light and dark. Start here.</span>
+  <code>tokens.json</code><span class="soft">The same values for other tools.</span>
+  <code>logo/</code><span class="soft">Logo, mark, small mark, one-colour mark, app icon and favicon. <code>motion.js</code> is the moving mark for a web page, <code>mark-motion.webp</code> the same as a picture. The letters are shapes, so no font is needed.</span>
+  <code>icons/</code><span class="soft">Each icon as its own SVG. They take the colour of the text around them.</span>
+  <code>fonts/</code><span class="soft">Hanken Grotesk and DM Mono, with their licences.</span>
+</div></div></section>
+</div>
+</main>
+<footer class="wrap soft small"><p>VO-2SS is not a medical device. This page works without internet and collects nothing.</p></footer>
+<div id="tip" aria-hidden="true"></div>
+
+<script>
+/* Copy of logo/motion.js, so that this page also works as one file. */
+/* The moving VO-2SS mark: a ring of points that breathes and folds, with one point that is now.
+   Use: <canvas data-vo-mark></canvas> and this script. It takes --vo-ink and --vo-signal from tokens.css.
+   It stands still for people who ask for less movement, and pauses when it is out of view.
+   Pause or play it yourself with canvas.voMark.pause() and canvas.voMark.play(). */
+(function (root) {
+  const TAU = Math.PI * 2, LOOP = 16; // seconds until the movement starts again, without a jump
+  const noise = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  // Calls put(x, y, light) for each point at time t (0 to 1). The ring has radius 1.
+  function ring(t, along, across, put) {
+    const T = t * TAU, sheets = 3;
+    for (let s = 0; s < sheets; s++) for (let i = 0; i < along; i++) {
+      const u0 = (i + noise(i + s * 977) * .7) / along * TAU, S = s * 2.1;
+      const twist = 1.5 * Math.sin(2 * u0 + T + S) + 1.1 * Math.sin(3 * u0 - 2 * T + 1.7 * S) + .55 * Math.sin(7 * u0 + 3 * T + S);
+      const wave = .05 * Math.sin(4 * u0 - T + S) + .035 * Math.sin(9 * u0 + 2 * T - S) + .03 * Math.sin(T);
+      const near = .5 + .5 * Math.cos(u0 - 1.35 - T - .5 * Math.sin(T)), full = near * near * (3 - 2 * near);
+      const width = .165 + .085 * Math.sin(3 * u0 + T + 2 * S);
+      for (let j = 0; j < across; j++) {
+        const k = i * across + j + s * 50021, v = (j + .5) / across * 2 - 1, a = noise(k), b = noise(k + 7919);
+        if (a > .16 + .84 * full) continue;
+        const loose = (1 - full) * .1, far = b > .985 ? (a - .5) * .9 : 0;
+        const r = 1 + wave + width * (v * Math.cos(twist + v * .9) + .45 * Math.sin(twist * 1.3 + v * 2)) + (b - .5) * loose + far;
+        const u = u0 + .1 * Math.sin(5 * u0 + v * 2.4 + 2 * T + S) + .05 * Math.sin(8 * u0 - v * 3 - T) + (a - .5) * loose;
+        put(Math.cos(u) * r, Math.sin(u) * r, .22 + .78 * full);
+      }
+    }
+  }
+  // The point that is now goes round the ring once in every loop.
+  function now(t) { const a = t * TAU - .75; return [Math.cos(a), Math.sin(a)]; }
+
+  function start(canvas) {
+    const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let time = .06 * LOOP, last = 0, playing = !still, seen = true, frame = 0;
+    const rgb = name => { const h = getComputedStyle(canvas).getPropertyValue(name).trim(); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+    function draw() {
+      const size = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (!size) return;
+      if (canvas.width !== size) canvas.width = canvas.height = size;
+      const R = size * .345, c = size / 2, sum = new Float32Array(size * size), im = g.createImageData(size, size), ink = rgb('--vo-ink'), t = time / LOOP % 1;
+      const gain = Math.max(.36, Math.min(.85, size / 1000)), many = Math.max(.45, Math.min(1, size / 700));
+      ring(t, Math.round(600 * many), 20, (x, y, light) => {
+        const X = c + x * R, Y = c + y * R, i = X | 0, j = Y | 0; if (i < 0 || j < 0 || i >= size - 1 || j >= size - 1) return;
+        const p = X - i, q = Y - j, l = light * gain, o = j * size + i;
+        sum[o] += l * (1 - p) * (1 - q); sum[o + 1] += l * p * (1 - q); sum[o + size] += l * (1 - p) * q; sum[o + size + 1] += l * p * q;
+      });
+      for (let i = 0, d = im.data; i < sum.length; i++) if (sum[i]) { const z = i * 4; d[z] = ink[0]; d[z + 1] = ink[1]; d[z + 2] = ink[2]; d[z + 3] = 255 * (1 - Math.exp(-sum[i] * 1.9)); }
+      g.putImageData(im, 0, 0);
+      const [x, y] = now(t), w = Math.max(3, size * .017), s = rgb('--vo-signal');
+      g.fillStyle = `rgb(${s})`; g.fillRect(c + x * R - w / 2, c + y * R - w / 2, w, w);
+    }
+    function step(ms) { frame = 0; if (!playing || !seen) { last = 0; return; } if (last) time += Math.min(.1, (ms - last) / 1000); last = ms; draw(); frame = requestAnimationFrame(step); }
+    const go = () => { if (!frame && playing && seen) { last = 0; frame = requestAnimationFrame(step); } };
+    new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; go(); }).observe(canvas);
+    new ResizeObserver(draw).observe(canvas);
+    canvas.voMark = { play() { playing = true; go(); }, pause() { playing = false; }, draw, get playing() { return playing; }, at(t) { time = t * LOOP; draw(); } };
+    draw(); go();
+  }
+  root.VOMark = { ring, now, start };
+  if (root.document) { const all = () => document.querySelectorAll('canvas[data-vo-mark]').forEach(c => c.voMark || start(c)); all(); addEventListener('DOMContentLoaded', all); }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+</script>
+<script>
+const D={"D":{"bg":["#d4d6d5","#050606","Page"],"surface":["#dfe1e0","#0c0d0d","Cards and charts"],"sunken":["#c6c9c8","#000000","Tracks and empty parts"],"ink":["#0a0b0b","#e9ebe8","Text, data lines, main button"],"ink-2":["#3a3e3d","#a3a8a5","Second text"],"ink-3":["#4f5453","#7d8380","Labels and units"],"line":["#b4b8b7","#232626","Hairlines and grid, decoration only"],"line-2":["#6b706f","#626865","Edges of buttons and fields"],"signal":["#b02307","#ff4a2a","What is measured now"],"on-signal":["#ffffff","#050606","Text on signal"],"easy":["#6c716f","#6b706e","Easy training"],"moderate":["#454948","#a6aba8","Moderate training"],"hard":["#0a0b0b","#f4f6f3","Hard training"],"run":["#350d39","#c19ad1","Run"],"ride":["#3371a2","#4a6cab","Ride"],"swim":["#1a4846","#a8eee8","Swim"],"strength":["#7c6b26","#808e4d","Strength"],"recovery-low":["#8a6a10","#e6c667","Recovery low"],"recovery-normal":["#6b706f","#8f9593","Recovery normal"],"recovery-high":["#174f6b","#3a7da0","Recovery high"]},"space":{"1":4,"2":8,"3":12,"4":16,"5":24,"6":32,"7":48,"8":72,"9":112},"size":{"xs":[12,1.4],"s":[14,1.5],"m":[16,1.55],"l":[20,1.4],"xl":[28,1.2],"2xl":[40,1.1],"3xl":[64,1.0]},"radius":{"none":0,"s":2},"icons":["run","ride","swim","strength","rest","sleep","heart","variation","trend","week","plan","time","why","easier","data","sync","careful","private"]};
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement;
+const isDark=()=>root.dataset.theme!='light';
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+/* Contrast and colour-blind distance, calculated from the tokens */
+const lin=h=>[1,3,5].map(i=>{const c=parseInt(h.substr(i,2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4});
+const con=(a,b)=>{const y=h=>{const r=lin(h);return .2126*r[0]+.7152*r[1]+.0722*r[2]},[p,q]=[y(a),y(b)].sort((m,n)=>n-m);return(p+.05)/(q+.05)};
+const low=(k,i)=>Math.min(con(D.D[k][i],D.D.bg[i]),con(D.D[k][i],D.D.surface[i]));
+const SIM={protan:[[.152286,1.052583,-.204868],[.114503,.786281,.099216],[-.003882,-.048116,1.051998]],deutan:[[.367322,.860646,-.227968],[.280085,.672501,.047413],[-.01182,.04294,.968881]],tritan:[[1.255528,-.076749,-.178779],[-.078411,.930809,.147602],[.004733,.691367,.3039]]};
+
+/* Swatches */
+const paint=()=>{const i=+isDark();
+ $$('.sw').forEach(e=>e.innerHTML=e.dataset.set.split(' ').map(k=>{const v=D.D[k],ic={run:1,ride:1,swim:1,strength:1}[k];
+  const mark=k.startsWith('recovery-')?shape(k.slice(9)):ic?`<svg class="icon"><use href="#i-${k}"/></svg>`:'';
+  return `<div><i class="${/^(bg|surface|sunken|line|signal)$/.test(k)?'edge':''}" style="background:var(--vo-${k})"></i><b>${mark}${cap(k.replace('recovery-','').replace('ink-2','ink 2').replace('ink-3','ink 3').replace('line-2','line 2').replace('bg','background'))}</b><div class="label">${v[i]}</div><div class="small soft">${/run|ride|swim|strength|easy|moderate|hard|recovery/.test(k)?'':v[2]}</div></div>`}).join(''));
+ noise();};
+const shape=s=>`<svg viewBox="0 0 12 12" style="width:12px;height:12px" aria-hidden="true"><path fill="var(--vo-recovery-${s})" d="${{low:'M0 1.5H12L6 11.5Z',normal:'M1.5 1.5H10.5V10.5H1.5Z',high:'M0 10.5H12L6 .5Z'}[s]}"/></svg>`;
+
+/* Contrast table */
+$('#contrast tbody').innerHTML=[['ink','Main text',4.5],['ink-2','Second text',4.5],['ink-3','Labels',4.5],['line-2','Edges of buttons',3],['signal','Points, frames and text',4.5],...['easy','moderate','hard','run','ride','swim','strength','recovery-low','recovery-normal','recovery-high'].map(k=>[k,'Shapes in charts',3])]
+ .map(([k,u,n])=>`<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap"><i class="key" style="background:var(--vo-${k})"></i>${cap(k.replace('-',' '))}</span></td><td class="soft">${u}</td><td class="num">${n}</td>${[0,1].map(i=>{const v=low(k,i);return`<td class="num">${(Math.floor(v*10)/10).toFixed(1)}${v<n?' too low':''}</td>`}).join('')}</tr>`).join('')
+ +`<tr><td><span class="row" style="gap:8px;flex-wrap:nowrap"><i class="key" style="background:var(--vo-signal)"></i>On signal</span></td><td class="soft">Text on signal</td><td class="num">4.5</td>${[0,1].map(i=>`<td class="num">${con(D.D['on-signal'][i],D.D.signal[i]).toFixed(1)}</td>`).join('')}</tr>`;
+$('#cvd').textContent='The colours in each group were also checked against each other for the three kinds of colour blindness, in light and in dark. They all stay apart. One pair between groups does not: on light, signal and recovery low look alike if you do not see green. That is why recovery always has its triangle and its word. Use the buttons above to see it.';
+
+/* Type, space, corners, icons */
+const sample={'3xl':'Easy today','2xl':'You are recovering','xl':'Easy ride, 60 minutes','l':'Your fitness went up a little this month.','m':'Your HRV was below your normal range in the last 7 days.','s':'Based on HRV, resting heart rate and 23 workouts.','xs':'HRV 44–58 ms'};
+$('#sizes').innerHTML=Object.keys(D.size).reverse().map(k=>`<div><span class="label">${k} · ${D.size[k][0]} px</span><span style="font-size:${k=='3xl'?'clamp(40px,11vw,64px)':`var(--vo-size-${k})`};line-height:var(--vo-leading-${k});${/x/.test(k)?'font-family:var(--vo-font-mono);':''}${/xl/.test(k)?'letter-spacing:var(--vo-tracking-large)':''}">${sample[k]}</span></div>`).join('');
+$('#space').innerHTML=Object.entries(D.space).map(([k,v])=>`<div class="row" style="gap:16px;flex-wrap:nowrap"><span class="label" style="width:64px">${k} · ${v}</span><i class="bar" style="width:${v}px"></i></div>`).join('');
+$('#radius').innerHTML=Object.entries(D.radius).map(([k,v])=>`<div><div class="box" style="border-radius:${v}px"></div><span class="label">${k}${v<900?` · ${v} px`:''}</span></div>`).join('');
+$('#icons').innerHTML=D.icons.map(n=>`<div><svg class="icon"><use href="#i-${n}"/></svg><span class="small soft">${cap(n)}</span></div>`).join('');
+
+/* Made-up numbers, the same every time */
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(6.28318*r());
+const line=(()=>{const r=rnd(7);let f=38,g=40,o=[];for(let i=0;i<90;i++){const wk=Math.floor(i/7),d=(i+1)%7,easy=wk%4==3;const base=[0,58,82,34,74,0,118][d]*(easy?.55:1+.045*wk);const l=base?base*(.82+.36*r()):0;f+=(l-f)/42;g+=(l-g)/7;const day=new Date(2026,0,5+i);o.push({f,g,l,d:day.toLocaleDateString('en-GB',{day:'numeric',month:'short'})})}return o})();
+const S4=['run','ride','swim','strength'];
+const weeks=[[2.1,2.5,0,.7],[2.4,3,.5,.7],[2.6,3.4,.5,.7],[1.6,1.8,0,.7],[2.5,3.2,.8,.7],[2.8,3.6,.8,.7],[3,4,.8,1],[1.7,2,.5,.7],[2.9,3.8,1,.7],[3.1,4.2,1,1],[3.2,4.5,1,1],[1.2,1.5,.5,0]].map((v,i)=>({w:i+14,v}));
+
+const tip=$('#tip');
+const showTip=(t,x,y)=>{tip.textContent=t;tip.style.opacity=1;const b=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-b.width-8,x+14))+'px';tip.style.top=Math.max(8,y-b.height-12)+'px'};
+const hideTip=()=>tip.style.opacity=0;
+const today=(x,y)=>`<path d="M${x-11} ${y-5}V${y-11}H${x-5}M${x+5} ${y-11}H${x+11}V${y-5}M${x+11} ${y+5}V${y+11}H${x+5}M${x-5} ${y+11}H${x-11}V${y+5}" fill="none" stroke="var(--vo-signal)"/><rect x="${x-3}" y="${y-3}" width="6" height="6" fill="var(--vo-signal)"/>`;
+
+function drawLine(){const el=$('#c-line'),W=el.clientWidth,H=280,l=30,rr=W<520?78:90,t=8,b=30,max=100;
+ const X=i=>l+i*(W-l-rr)/89,Y=v=>H-b-v/max*(H-t-b),p=k=>'M'+line.map((q,i)=>X(i).toFixed(1)+' '+Y(q[k]).toFixed(1)).join('L');
+ const e=line[89];let yf=Y(e.f),yg=Y(e.g);if(Math.abs(yf-yg)<18){const m=(yf+yg)/2,s=yf<yg?-1:1;yf=m+9*s;yg=m-9*s}
+ el.innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Fitness rose from ${line[0].f.toFixed(0)} to ${e.f.toFixed(0)} in 90 days. Fatigue moves up and down around it. Use the arrow keys to read each day.">
+ ${[0,25,50,75,100].map(v=>`<line class="grid" x1="${l}" x2="${W-rr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('')}
+ ${(W<520?[0,44,89]:[0,22,44,66,89]).map(i=>`<text x="${X(i)}" y="${H-6}" text-anchor="${i==0?'start':'middle'}">${i==89?'Today':line[i].d}</text>`).join('')}
+ <path d="${p('g')}" fill="none" stroke="var(--vo-line-2)" stroke-width="1"/>
+ <path d="${p('f')}" fill="none" stroke="var(--vo-ink)" stroke-width="1.5"/>
+ <rect x="${X(89)-2.5}" y="${Y(e.g)-2.5}" width="5" height="5" fill="var(--vo-line-2)"/>${today(X(89),Y(e.f))}
+ <text class="name" x="${X(89)+18}" y="${yf+5}">Fitness</text><text class="name" x="${X(89)+18}" y="${yg+5}" style="fill:var(--vo-ink-2)">Fatigue</text>
+ <line id="cross" y1="${t}" y2="${H-b}" stroke="var(--vo-ink)" stroke-width="1" opacity="0"/><rect x="${l}" y="0" width="${W-l-rr+12}" height="${H}" fill="transparent"/></svg>`;
+ const s=$('svg',el),c=$('#cross',el);let cur=89;const at=(i,cy)=>{cur=Math.max(0,Math.min(89,i));const q=line[cur],bx=s.getBoundingClientRect();c.setAttribute('x1',X(cur));c.setAttribute('x2',X(cur));c.setAttribute('opacity',.5);showTip(`${q.d}\nFitness ${q.f.toFixed(0)}\nFatigue ${q.g.toFixed(0)}`,bx.left+X(cur),cy??bx.top+90)};
+ const off=()=>{c.setAttribute('opacity',0);hideTip()};
+ s.onpointermove=ev=>at(Math.round((ev.clientX-s.getBoundingClientRect().left-l)/((W-l-rr)/89)),ev.clientY);s.onpointerleave=off;s.onblur=off;
+ s.onkeydown=ev=>{const d={ArrowLeft:-1,ArrowRight:1}[ev.key];if(d){ev.preventDefault();at(cur+d)}};}
+
+function drawBars(){const el=$('#c-bars'),W=el.clientWidth,H=260,l=30,t=20,b=44,max=10,n=weeks.length,step=(W-l)/n,bw=Math.min(34,step*.7);
+ const Y=v=>H-b-v/max*(H-t-b);let o=[0,5,10].map(v=>`<line class="grid" x1="${l}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`).join('');
+ weeks.forEach((w,i)=>{const x=l+step*i+(step-bw)/2;let s=0;const k=w.v.map((v,j)=>[v,j]).filter(a=>a[0]);const sum=w.v.reduce((a,c)=>a+c,0);
+  let g='';for(let h=0;h<sum-.05;h+=.2){let c=0,j=0;while(j<3&&h>=c+w.v[j]-.01){c+=w.v[j];j++}g+=`<rect x="${x}" y="${(Y(h)-3).toFixed(1)}" width="${bw}" height="2.4" fill="var(--vo-${S4[j]})"/>`}
+  const last=i==n-1,txt=`Week ${w.w}${last?', so far':''}\n${sum.toFixed(1)} hours\n${k.map(([v,j])=>cap(S4[j]).padEnd(9)+v.toFixed(1)).join('\n')}`;
+  o+=`<g tabindex="0" role="img" aria-label="${txt.replace(/\s+/g,' ')}" data-tip="${txt}">${g}<rect x="${l+step*i}" y="0" width="${step}" height="${H-b}" fill="transparent"/></g>`;
+  if(W>=560||i%3==2)o+=`<text x="${x+bw/2}" y="${H-b+18}" text-anchor="middle">${w.w}</text>`;
+  if(last)o+=today(x+bw/2,H-10);if(i==10)o+=`<text x="${x+bw/2}" y="${Y(sum)-8}" text-anchor="middle" style="fill:var(--vo-ink)">${sum.toFixed(1)}</text>`});
+ el.innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`;tips(el);}
+$('#l-bars').innerHTML=S4.map(k=>`<li><i class="key" style="background:var(--vo-${k})"></i>${cap(k)}</li>`).join('')+'<li><span class="dot"></span>This week, so far</li>';
+$('#t-line').innerHTML='<table><thead><tr><th>Day</th><th class="num">Fitness</th><th class="num">Fatigue</th></tr></thead><tbody>'+line.filter((_,i)=>i%7==5||i==89).map(q=>`<tr><td>${q.d}</td><td class="num">${q.f.toFixed(0)}</td><td class="num">${q.g.toFixed(0)}</td></tr>`).join('')+'</tbody></table>';
+$('#t-bars').innerHTML='<table><thead><tr><th>Week</th>'+S4.map(k=>`<th class="num">${cap(k)}</th>`).join('')+'<th class="num">Total</th></tr></thead><tbody>'+weeks.map(w=>`<tr><td>${w.w}</td>${w.v.map(v=>`<td class="num">${v.toFixed(1)}</td>`).join('')}<td class="num">${w.v.reduce((a,c)=>a+c,0).toFixed(1)}</td></tr>`).join('')+'</tbody></table>';
+
+/* Range pills */
+$('#ranges').innerHTML=[['HRV','41 ms',44,58,41,30,70,'low','Below normal'],['Resting heart rate','51 bpm',48,54,51,40,62,'normal','Normal'],['Sleep','8:10 h',6.67,7.83,8.17,5,9.5,'high','Above normal']].map(([n,v,a,b,p,lo,hi,s,w])=>{const x=q=>((q-lo)/(hi-lo)*100).toFixed(2)+'%',f=q=>n=='Sleep'?Math.floor(q)+':'+String(Math.round(q%1*60)).padStart(2,'0'):q;
+ return `<div><div><span class="label">${n}</span><span class="mono">${v}</span></div><svg role="img" aria-label="${n} ${v}. Your normal range is ${f(a)} to ${f(b)}. ${w}.">${Array.from({length:41},(_,i)=>`<rect x="${i*2.5}%" y="${i%10?18:14}" width="1" height="${i%10?6:10}" fill="var(--vo-line-2)"/>`).join('')}<rect x="${x(a)}" y="8" width="${((b-a)/(hi-lo)*100).toFixed(2)}%" height="16" fill="var(--vo-ink)" opacity=".16"/>${[a,b].map(q=>`<rect x="${x(q)}" y="6" width="1.5" height="20" fill="var(--vo-ink)"/><text x="${x(q)}" y="41" text-anchor="middle">${f(q)}</text>`).join('')}<rect x="${x(p)}" y="0" width="1.5" height="28" fill="var(--vo-signal)" transform="translate(-.75)"/><rect x="${x(p)}" y="0" width="7" height="7" fill="var(--vo-signal)" transform="translate(-3.5)"/></svg><span class="state">${shape(s)}${w}</span></div>`}).join('');
+function drawInt(){const el=$('#c-int'),W=el.clientWidth,k=[['easy',78,'14:02'],['moderate',14,'2:31'],['hard',8,'1:26']];let i=0,o='';const X=q=>q*(W-3)/99;
+ for(const[n,c,t]of k){const h={easy:30,moderate:42,hard:54}[n],w={easy:1,moderate:1.6,hard:2.6}[n];o+=`<g data-tip="${cap(n)}  ${c}%  ${t} h">`;const i0=i;for(let q=0;q<c;q++,i++)o+=`<rect x="${X(i).toFixed(1)}" y="${84-h}" width="${w}" height="${h}" fill="var(--vo-${n})"/>`;o+=`<rect x="${X(i0)}" y="26" width="${X(i)-X(i0)}" height="60" fill="transparent"/></g>`}
+ o+=`<path d="M${X(70)} 18V90" stroke="var(--vo-ink)" stroke-dasharray="3 3"/><text x="${X(70)}" y="11" text-anchor="middle">at least 70 easy</text>`;
+ el.innerHTML=`<svg height="92" viewBox="0 0 ${W} 92" role="img" aria-label="Easy 78 percent, moderate 14 percent, hard 8 percent">${o}</svg>`;tips(el)}
+
+function tips(r){$$('[data-tip]',r).forEach(e=>{e.onpointermove=v=>showTip(e.dataset.tip,v.clientX,v.clientY);e.onpointerleave=e.onblur=hideTip;e.onfocus=()=>{const b=e.getBoundingClientRect();showTip(e.dataset.tip,b.left+b.width/2,b.top+40)}})}
+$('#min').oninput=e=>$('#mino').textContent=e.target.value+' min';
+
+/* Cover: a runner drawn from numbers (no photo), blurred, in grain, with measuring points on top */
+const J={head:[.563,.083],neck:[.533,.163],sh:[.512,.213],hip:[.452,.435],e1:[.637,.325],h1:[.742,.232],e2:[.358,.305],h2:[.36,.442],k1:[.622,.578],a1:[.607,.782],t1:[.678,.806],k2:[.402,.645],a2:[.222,.622],t2:[.172,.688],f1:[.765,.211],f2:[.356,.474]};
+const LIMB=[['head','head',.05,.05],['head','neck',.03,.029],['neck','sh',.036,.06],['sh','hip',.068,.054]];
+/* An arm or leg from A over the joint B to C. The joint is a short bend, not a corner. */
+for(const[A,B,C,ra,rb,rc]of[['sh','e1','h1',.036,.0255,.0165],['sh','e2','h2',.036,.0255,.0165],['hip','k1','a1',.06,.0375,.02],['hip','k2','a2',.06,.0375,.02]]){
+ const mix=(p,q,t)=>p.map((v,z)=>v+(q[z]-v)*t),a=J[A],b=J[B],c=J[C],p=mix(b,a,.15),q=mix(b,c,.15),r=ra+(rb-ra)*.85-.0015,u=rb+(rc-rb)*.15-.0015;let last=A,lr=ra;
+ for(let n=0;n<=2;n++){const t=n/2,k=B+n;J[k]=mix(mix(p,b,t),mix(b,q,t),t);const w=r+(u-r)*t;LIMB.push([last,k,lr,w]);last=k;lr=w}LIMB.push([last,C,lr,rc])}
+LIMB.push(['a1','t1',.022,.015],['a2','t2',.022,.015],['h1','f1',.0165,.0215],['h2','f2',.0165,.021]);
+const body=(x,y)=>{let d=9;for(const[a,b,ra,rb]of LIMB){const A=J[a],B=J[b],dx=B[0]-A[0],dy=B[1]-A[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((x-A[0])*dx+(y-A[1])*dy)/l)):0;const q=Math.hypot(x-A[0]-t*dx,y-A[1]-t*dy)-(ra+(rb-ra)*t);const h=Math.max(.022-Math.abs(d-q),0)/.022;d=Math.min(d,q)-h*h*.0055}return d};
+function noise(){const c=$('#noise'),dpr=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;const g=c.getContext('2d');
+ const lift=isDark()?0:.07,dark=true,sig=D.D.signal[1],ink=D.D.ink[1],phone=W<720;
+ const size=phone?H*.74:H*.93,ox=phone?W*.5-size*.5:Math.min(W*.66-size*.48,W-136-size*.71),oy=phone?H*.09:H*.11; /* figure box */
+ const px=1.35,w=Math.ceil(W/px),h=Math.ceil(H/px),o=document.createElement('canvas');o.width=w;o.height=h;const q=o.getContext('2d'),im=q.createImageData(w,h),r=rnd(5);
+ const ss=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};
+ /* body on a coarse grid, then smoothed: five moments of the same step give the blur */
+ const st=3,gw=Math.ceil(w/st)+2,gh=Math.ceil(h/st)+2,G=new Float32Array(gw*gh);
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const x=(i*st*px-ox)/size,y=(j*st*px-oy)/size;if(x<-.25||x>1.1||y<-.1||y>1)continue;let v=0;for(let k=0;k<6;k++){const sh=k*.021*(1+.9*Math.abs(y-.4)),d=body(x+sh,y+k*.0025);v+=(1-ss(-.017-k*.004,.019+k*.009,d))*[.46,.18,.13,.1,.08,.05][k]}G[j*gw+i]=v}
+ const bgv=dark?[.035,.27,.13]:[.70,.84,.62],bodyv=dark?.012:.07;
+ for(let j=0;j<h;j++){const y=(j*px-oy)/size,band=bgv[0]+(bgv[1]-bgv[0])*ss(.0,.10,y)*(1-ss(.80,.835,y))+(bgv[2]-bgv[0])*ss(.80,.835,y);
+  for(let i=0;i<w;i++){const xx=i/w,fx=(i*px-ox)/size;const fi=i/st|0,fj=j/st|0,u=i/st-fi,v=j/st-fj,p=fj*gw+fi;const m=(G[p]*(1-u)+G[p+1]*u)*(1-v)+(G[p+gw]*(1-u)+G[p+gw+1]*u)*v;
+   let b=band;if(dark)b*=.30+.95*Math.exp(-((fx-.5)**2)/.34);else b*=.9+.12*Math.exp(-((fx-.5)**2)/.3);
+   b+=.018*Math.sin(j*.9)*(dark?.35:.5);
+   const floor=ss(.80,.84,y)*(1-ss(.0,.35,Math.abs(fx-.42)))*.6;b*=1-floor*.75;
+   let l=b*(1-m)+bodyv*m;const n=r()+r()-1;l+=n*(dark?.05+l*.75:.2);l=Math.max(0,l)+lift;
+   const e=Math.max(0,Math.min(1,l))*255,z=(j*w+i)*4;im.data[z]=e*.99;im.data[z+1]=e;im.data[z+2]=e*.985;im.data[z+3]=255}}
+ q.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.drawImage(o,0,0,W*dpr,H*dpr);g.scale(dpr,dpr);
+ /* fade into the page */
+ const gr=g.createLinearGradient(0,H*.72,0,H),bg='#'+[1,3,5].map(z=>Math.round(parseInt(D.D.bg[1].slice(z,z+2),16)+lift*255).toString(16).padStart(2,'0')).join('');gr.addColorStop(0,bg+'00');gr.addColorStop(1,bg);g.fillStyle=gr;g.fillRect(0,H*.7,W,H*.3);
+ if(phone){const t=g.createLinearGradient(0,H*.5,0,H*.8);t.addColorStop(0,bg+'00');t.addColorStop(1,bg+'e6');g.fillStyle=t;g.fillRect(0,H*.5,W,H*.5)}
+ const P=(x,y)=>[ox+x*size,oy+y*size];g.strokeStyle=g.fillStyle=sig;g.lineWidth=1;const glow=dark?7:0;g.shadowColor=sig;
+ const dot=(x,y,s=3)=>{const[a,b]=P(x,y);g.shadowBlur=glow;g.fillRect(a-s/2,b-s/2,s,s);g.shadowBlur=0};
+ /* points on the edge of the body */
+ const rr=rnd(31);for(const[a,b,ra,rb]of LIMB){const A=J[a],B=J[b];for(let k=0;k<(LIMB.length>20?3:5);k++){const t=rr(),an=rr()*6.283;let x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t;const dx=Math.cos(an),dy=Math.sin(an);for(let z=0;z<60&&body(x,y)<-.002;z++){x+=dx*.0025;y+=dy*.0025}if(rr()<.62)dot(x,y,rr()<.2?4:2.6)}}
+ for(const k of['sh','hip','k1','k2','e1','e2','a1','a2'])dot(...J[k],4);
+ const box=q=>$(q).getBoundingClientRect(),top=box('.hero h1').top-box('#noise').top-6,tx=Math.max(box('.hero h1').left+W*.3,box('.hero .text p').right)+16;for(let k=0;k<70;k++){const y=[.842,.862,.905][rr()*(phone?2:3)|0],x=Math.round((rr()*1.2-.1)*90)/90;if(P(x,y)[1]<top||P(x,y)[0]>tx)dot(x,y,2.4)}
+ /* frames, with a line to the reading */
+ g.font=`400 ${phone?11:12}px "DM Mono",monospace`;g.textBaseline='middle';
+ const frame=(x,y,s,n,v,tx,ty)=>{const[a,b]=P(x-s/2,y-s/2),z=s*size;g.shadowBlur=glow*.7;g.strokeRect(Math.round(a)+.5,Math.round(b)+.5,z,z);g.fillRect(a-1,b-1,7,7);const[cx,cy]=P(x,y);g.strokeRect(Math.round(cx)-4.5,Math.round(cy)-4.5,9,9);
+  let[ex,ey]=P(tx,ty);if(tx>x)ex=Math.min(ex,W-(phone?16:24)-8-Math.max(g.measureText(n).width,g.measureText(v).width));g.beginPath();g.moveTo(cx,cy);g.lineTo(ex,ey);g.stroke();g.shadowBlur=0;const right=tx>x;g.textAlign=right?'left':'right';const X=ex+(right?8:-8);g.fillStyle=lift?ink:'#a3a8a5';g.fillText(n,X,ey-8);g.fillStyle=ink;g.fillText(v,X,ey+8);g.fillStyle=sig};
+ if(phone){frame(...J.head,.17,'SLEEP','7:12 H',.70,.03);frame(.503,.268,.15,'HRV','41 MS',.30,.12);frame(...J.k1,.13,'LOAD','62',.72,.51)}
+ else{frame(...J.head,.17,'SLEEP','7:12 H',.86,.05);frame(.503,.268,.15,'HRV','41 MS, BELOW NORMAL',.16,.13);frame(...J.k1,.13,'LOAD, 7 DAYS','62',.90,.555)}
+}
+document.fonts&&document.fonts.ready.then(()=>noise());
+
+/* Moving mark */
+const marks=$$('canvas[data-vo-mark]'),play=$('#play'),label=()=>play.textContent=marks[0].voMark.playing?'Pause':'Play';label();
+play.onclick=()=>{const on=marks[0].voMark.playing;marks.forEach(c=>on?c.voMark.pause():c.voMark.play());label()};
+
+/* Switches */
+const press=(id,v)=>$$('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));
+const theme=v=>{root.dataset.theme=v;press('theme',v);paint()};
+$('#theme').onclick=e=>e.target.dataset.v&&theme(e.target.dataset.v);
+$('#sim').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;$('#main').style.filter=v?`url(#sim-${v})`:'';press('sim',v)};
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${Object.entries(SIM).map(([k,m])=>`<filter id="sim-${k}" x="0" y="0" width="100%" height="100%"><feColorMatrix values="${m.map(q=>q.join(' ')+' 0 0').join(' ')} 0 0 0 1 0"/></filter>`).join('')}</svg>`);
+let ww=0;new ResizeObserver(()=>{if(innerWidth==ww)return;ww=innerWidth;drawLine();drawBars();drawInt();noise()}).observe(document.body);
+const want=new URLSearchParams(location.search).get('theme');press('sim','');theme(want=='light'?want:'dark');drawLine();drawBars();drawInt();
+</script>
+</body>
+</html>
