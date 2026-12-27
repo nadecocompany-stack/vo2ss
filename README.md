@@ -1,12 +1,9 @@
 # VO-2SS
 
-Your own training data, on your own device, with advice on what to do next.
+Your own training data, on your own computer, with advice on what to do next.
 
 **Early version.** It collects your data, shows your progress, makes a training plan and tells you what to
-train today. There are two ways to use it, with the same rules:
-
-- **[The web app](https://nadecocompany-stack.github.io/VO-2SS/)**, for a phone or computer. Nothing to install. See [how it is made](web/README.md).
-- **The command line**, described below.
+train today. Nothing is online: it runs on your own computer, and opens in your browser.
 
 Read how [the training plan](docs/TRAINING_PLAN.md), [the advice](docs/ADVICE.md) and
 [the metrics](docs/METRICS.md) work. There is also a [build plan](docs/PLAN.md), the
@@ -14,14 +11,21 @@ Read how [the training plan](docs/TRAINING_PLAN.md), [the advice](docs/ADVICE.md
 
 ## Install
 
-You need Python 3.12 or newer.
+You need Python 3.12 or newer. On a Mac:
 
 ```bash
-git clone https://github.com/nadecocompany-stack/VO-2SS.git && cd VO-2SS
-python3.12 -m venv .venv && .venv/bin/pip install -e .
+git clone https://github.com/nadecocompany-stack/vo2ss.git && cd vo2ss
+python3.12 -m venv ~/.vo2ss/program && ~/.vo2ss/program/bin/pip install .
+~/.vo2ss/program/bin/vo2ss shortcut
 ```
 
-On Windows, use `py -3.12` instead of `python3.12`, and `.venv\Scripts` instead of `.venv/bin`.
+Then open **VO-2SS** from Launchpad or Spotlight. It asks a few questions, and helps you to connect Garmin.
+To update, run `git pull` and the same `pip install .` again.
+
+On Windows, use `py -3.12` instead of `python3.12` and `Scripts` instead of `bin`, and start it with `vo2ss app`.
+
+[How the app works](docs/APP.md) and how it stays private. Everything below also works without the screens,
+with commands. Start each one with `~/.vo2ss/program/bin/`.
 
 ## Get your data in
 
@@ -35,14 +39,14 @@ On Windows, use `py -3.12` instead of `python3.12`, and `.venv\Scripts` instead 
 Pasting a key shows nothing on the screen, which is normal. On a Mac you can also copy the key and run
 `pbpaste | vo2ss key garmin`.
 
-Start each command with `.venv/bin/`, such as `.venv/bin/vo2ss list`. `sync` goes back 90 days, or more with
+`sync` goes back 90 days, or more with
 `--days 365`. The same workout from two places counts once: the recording with power wins.
 
 ## See your progress
 
 ```bash
-.venv/bin/vo2ss profile --age 30 --weight-kg 70 --ftp-w 250
-.venv/bin/vo2ss metrics
+vo2ss profile --age 30 --weight-kg 70 --ftp-w 250
+vo2ss metrics
 ```
 
 Everything in your profile is optional. Leave out what you do not know. The app finds your maximum and
@@ -51,8 +55,8 @@ resting heart rate and your weight in your data, and estimates your FTP. `vo2ss 
 ## Your training plan
 
 ```bash
-.venv/bin/vo2ss setup
-.venv/bin/vo2ss plan
+vo2ss setup
+vo2ss plan
 ```
 
 `setup` asks which sports you can do (run, ride, swim, strength), how much time you have on each day, your
@@ -72,7 +76,7 @@ Add `--remove` to take a goal, race, holiday or weekly activity out again.
 ## What to train today
 
 ```bash
-.venv/bin/vo2ss today
+vo2ss today
 ```
 
 It follows your plan, unless your body needs something easier.
@@ -83,15 +87,15 @@ It follows your plan, unless your body needs something easier.
 
 ## Your data
 
-With the command line, everything stays in the folder `.vo2ss` in your home folder. The app only contacts Garmin and
-intervals.icu, and only when you run `sync`. The web app keeps everything in your browser. Never share your keys: each person makes their own.
+Everything stays in the folder `.vo2ss` in your home folder, for the screens and the commands alike. The app
+only contacts Garmin and intervals.icu, if you connect them. Never share your keys: each person makes their own.
 
 VO-2SS is not a medical device. It is not made by or linked to Garmin, Strava, MyWhoosh or intervals.icu.
 
 ## Work on it
 
 ```bash
-.venv/bin/pip install -e '.[dev]' && .venv/bin/pytest && .venv/bin/ruff check .
+python3.12 -m venv .venv && .venv/bin/pip install -e '.[dev]' && .venv/bin/pytest && .venv/bin/ruff check .
 ```
 
 Licence: [MIT](LICENSE).

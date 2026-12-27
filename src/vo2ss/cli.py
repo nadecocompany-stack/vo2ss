@@ -1,4 +1,4 @@
-"""The command line. There are no screens yet."""
+"""Your training data, on your own computer. Start with: vo2ss app"""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from . import report
+from . import app, report, shortcut
 from .advice import GOALS, HARD_PER_WEEK, MOST_DAYS_PER_WEEK
 from .advice import as_text as advice_text
 from .details import (
@@ -51,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return args.run(args)
-    except (KeyMissing, SourceProblem, argparse.ArgumentTypeError) as problem:
+    except (KeyMissing, SourceProblem, app.NotStarted, argparse.ArgumentTypeError) as problem:
         print(problem, file=sys.stderr)
         return 1
     except KeyboardInterrupt:
@@ -133,6 +133,15 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--minutes", type=between(15, 600), help="how much time you have")
     command.add_argument("--json", action="store_true", help="everything, for other programs")
     command.set_defaults(run=_today)
+
+    command = commands.add_parser("app", help="open the screens in your browser")
+    command.add_argument("--port", type=between(1024, 65535), default=app.PORT)
+    command.add_argument("--no-browser", action="store_true", help="only start it")
+    command.add_argument("--background", action="store_true", help="start it and go on")
+    command.set_defaults(run=_app)
+
+    command = commands.add_parser("shortcut", help="make a VO-2SS app in your Applications (Mac)")
+    command.set_defaults(run=_shortcut)
 
     command = commands.add_parser("key", help="save a personal key")
     command.add_argument("service", choices=sorted(WHERE))
@@ -375,6 +384,26 @@ def _metrics(args) -> int:
     with Store() as store:
         data = report.build(Metrics(store), weeks=args.weeks)
     print(json.dumps(data, default=str, indent=2) if args.json else report.as_text(data))
+    return 0
+
+
+def _app(args) -> int:
+    if args.background:
+        app.run_in_background(int(args.port))
+    else:
+        app.run(int(args.port), browser=not args.no_browser)
+    return 0
+
+
+def _shortcut(args) -> int:
+    if sys.platform != "darwin":
+        print("This only works on a Mac. Everywhere else: vo2ss app", file=sys.stderr)
+        return 1
+    try:
+        print(f"Made {shortcut.make()}. Open it from Launchpad or Spotlight.")
+    except OSError as problem:
+        print(problem, file=sys.stderr)
+        return 1
     return 0
 
 

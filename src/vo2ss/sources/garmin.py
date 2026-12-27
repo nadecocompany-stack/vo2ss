@@ -24,8 +24,8 @@ AVERAGE_DAYS = 60
 PAUSE_S = 0.5  # Garmin gives no numbers for its limits, so go gently.
 
 
-def connect() -> GarminPersonalApiClient:
-    key = load_key("garmin")
+def connect(key: str | None = None) -> GarminPersonalApiClient:
+    key = key or load_key("garmin")
     try:
         with PersonalApiAuthenticator(
             bearer_token_cache_file=data_dir() / "garmin-token.json"

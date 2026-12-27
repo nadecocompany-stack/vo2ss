@@ -27,6 +27,12 @@ def connect(key: str) -> requests.Session:
     return session
 
 
+def check(session: requests.Session, today: date) -> None:
+    """Does this key work?"""
+    day = today.isoformat()
+    _get(session, f"{BASE}/athlete/{ME}/activities", params={"oldest": day, "newest": day})
+
+
 def sync(
     store: Store,
     session: requests.Session,

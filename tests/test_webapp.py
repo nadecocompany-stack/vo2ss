@@ -1,14 +1,16 @@
-"""The web app asks everything in JSON, so these tests do that too."""
+"""The screens ask everything in JSON, so these tests do that too."""
 
 import json
 import re
+import sqlite3
 from datetime import date, timedelta
 
 import make
 import pytest
 import test_plan as T
+from garmin_personal_api import HttpError
 
-from vo2ss.sources.common import SourceProblem
+from vo2ss.keys import load_key, save_key
 from vo2ss.webapp import ACTIONS, WebApp
 
 TODAY = T.TODAY
@@ -124,7 +126,7 @@ def test_doctor_only_counts_with_a_yes(app):
 
 
 def test_a_strange_question_gives_words_and_no_crash(app):
-    assert "Unknown" in ask(app, "delete_everything")["error"]
+    assert "Unknown" in ask(app, "no_such_question")["error"]
     assert "error" in ask(app, "today", minutes=5)
     assert "error" in ask(app, "today", sport="golf")
     assert "error" in ask(app, "progress", days=0)
@@ -140,10 +142,12 @@ def test_import_goes_in_steps(app, tmp_path, monkeypatch):
     days = [make.START + timedelta(days=n) for n in range(3)]
     path.write_bytes(make.zipped({f"{n}.fit": make.fit(start=d) for n, d in enumerate(days)}))
     monkeypatch.setattr("vo2ss.webapp.STEP_S", 60)
-    answer = ask(app, "import_file", path=str(path))
-    assert (answer["busy"], answer["added"]) == (False, 3)
+    data = path.read_bytes()
+    answer = json.loads(app.take_in(path))
+    assert (answer["busy"], answer["added"]) == (False, 3) and not path.exists()
     assert ask(app, "today")["workouts"] == 3
-    assert ask(app, "import_file", path=str(path))["known"] == 3
+    path.write_bytes(data)
+    assert json.loads(app.take_in(path))["known"] == 3
 
 
 def test_a_job_can_be_stopped_and_keeps_what_it_has(app, monkeypatch):
@@ -156,7 +160,8 @@ def test_a_job_can_be_stopped_and_keeps_what_it_has(app, monkeypatch):
     monkeypatch.setattr("vo2ss.webapp.mywhoosh.steps", steps)
     ticks = iter(range(1000))
     monkeypatch.setattr("vo2ss.webapp.clock.monotonic", lambda: next(ticks))
-    first = app.sync_intervals("made-up-key", session=type("S", (), {})())
+    save_key("intervals", "made-up-key")
+    first = app.sync("intervals")
     assert first["busy"] and 0 < first["added"] < 9
     app.stop()
     assert not ask(app, "step")["busy"]
@@ -166,7 +171,7 @@ def test_a_job_can_be_stopped_and_keeps_what_it_has(app, monkeypatch):
 def test_a_wrong_file_is_said_in_words(app, tmp_path):
     bad = tmp_path / "a.zip"
     bad.write_bytes(b"no zip")
-    assert "Damaged" in ask(app, "import_file", path=str(bad))["error"]
+    assert "Damaged" in json.loads(app.take_in(bad))["error"] and not bad.exists()
     assert ask(app, "step")["busy"] is False
 
 
@@ -270,20 +275,99 @@ def test_workouts_before_the_first_questions(app):
     assert "error" in ask(app, "plan")
 
 
-@pytest.mark.parametrize("status, kind", [(429, "slow"), (403, "refused"), (404, "nothing")])
-def test_garmin_refuses_the_first_question(app, status, kind):
-    class Answer:
-        ok, status_code = False, status
+class Refuses:
+    """A Garmin that says no to the first question."""
 
-        def json(self):
-            return {"error": kind, "message": "x"}
+    status = 429
 
-    class Session:
-        def get(self, *_, **__):
-            return Answer()
+    def __enter__(self):
+        return self
 
-    with pytest.raises(SourceProblem):
-        app.sync_garmin("https://a.example", "password", session=Session())
+    def __exit__(self, *_):
+        pass
+
+    def search_activities(self, **_):
+        raise HttpError(status_code=self.status, method="GET", url="", response_text="private")
+
+
+@pytest.mark.parametrize("status, words", [(429, "slow down"), (403, "refused"), (500, "500")])
+def test_a_key_that_does_not_work_is_not_kept(app, monkeypatch, status, words):
+    monkeypatch.setattr(Refuses, "status", status)
+    monkeypatch.setattr("vo2ss.sources.garmin.connect", lambda key=None: Refuses())
+    save_key("garmin", "the-key-from-before")
+    answer = ask(app, "connect", place="garmin", key="a-new-made-up-key")
+    assert words in answer["error"] and "private" not in answer["error"]
+    assert load_key("garmin") == "the-key-from-before"
+
+
+def test_connecting_and_disconnecting(app, monkeypatch, private_folder):
+    monkeypatch.setattr("vo2ss.sources.mywhoosh.check", lambda session, today: None)
+    assert ask(app, "state")["intervals"] is None
+    assert "Paste your key" in ask(app, "connect", place="intervals")["error"]
+    assert "look like a key" in ask(app, "connect", place="intervals", key="too short")["error"]
+    assert "not connected" in ask(app, "sync", place="intervals")["error"]
+    args = {"place": "intervals", "days": 90, "everything": False}
+    assert ask(app, "connect", key="made-up-key-123", **args) == {}
+    assert ask(app, "connect", **args) == {}  # the key is known now
+    answer = app.call("state")
+    assert json.loads(answer)["intervals"] == {"days": 90, "everything": False}
+    assert "made-up-key" not in answer
+    ask(app, "disconnect", place="intervals")
+    assert (
+        ask(app, "state")["intervals"] is None and not (private_folder / "intervals-key").exists()
+    )
+
+
+def test_a_copy_comes_back_whole(app, tmp_path):
+    ready(app)
+    before, copy = ask(app, "progress"), tmp_path / "copy.db"
+    copy.write_bytes(app.backup())
+    ask(app, "save", age="44")
+    assert app.restore(copy) == {}
+    assert "age" not in ask(app, "settings")["profile"]
+    assert ask(app, "progress") == before
+
+
+def _database(path, *lines):
+    with sqlite3.connect(path) as db:
+        for line in lines:
+            db.execute(line)
+    db.close()
+
+
+def test_a_strange_copy_changes_nothing(app, tmp_path):
+    ready(app)
+    before, copy = app.call("progress"), tmp_path / "copy.db"
+    whole = app.backup()
+
+    def trap():
+        copy.write_bytes(whole)
+        act = "BEGIN DELETE FROM profile; END"
+        _database(copy, f"CREATE TRIGGER t AFTER INSERT ON seen {act}")
+
+    strange = [
+        lambda: copy.write_bytes(b""),
+        lambda: copy.write_bytes(b"SQLite format 3\0 but nothing more"),
+        lambda: copy.write_bytes(whole[: len(whole) // 2]),
+        lambda: _database(copy, "CREATE TABLE activity (id INTEGER)"),
+        trap,
+    ]
+    for make_it in strange:
+        copy.unlink(missing_ok=True)
+        make_it()
+        assert "not a copy" in app.restore(copy)["error"]
+        assert not copy.exists() and app.call("progress") == before
+
+
+def test_delete_everything(app, private_folder):
+    ready(app)
+    save_key("garmin", "made-up-key-123")
+    (private_folder / "garmin-token.json").write_text("{}")
+    ask(app, "remember", known=True, synced=True)
+    assert "error" in ask(app, "delete_everything") and ask(app, "settings")["profile"]
+    ask(app, "delete_everything", sure=True)
+    assert ask(app, "settings")["profile"] == {} and ask(app, "today")["workouts"] == 0
+    assert list(private_folder.iterdir()) == []
 
 
 @pytest.mark.parametrize("strange", ["x", -1, [None], {"a": None}, True, {"calendarDate": 3}])

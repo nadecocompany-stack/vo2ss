@@ -7,7 +7,7 @@ The reasons behind these choices are in [RESEARCH.md](RESEARCH.md). The features
 
 - Every friend has their own copy of the data on their own device, with their own keys. Garmin's rules require
   this, and it means nobody else ever holds their health data.
-- Python 3.12 and one SQLite file. The web app runs the same Python in the browser.
+- Python 3.12 and one SQLite file.
 - Licence: MIT, so friends can use and change it freely.
 - FIT files are read with `fitdecode` (MIT). Garmin's own FIT SDK has a licence that restricts
   redistribution.
@@ -15,24 +15,18 @@ The reasons behind these choices are in [RESEARCH.md](RESEARCH.md). The features
   on top (see below).
 - Keys and data stay outside the repo folder, so they cannot be committed by accident.
 
-### The web app
+### The screens
 
-Built on 27 December 2026 and [online](https://nadecocompany-stack.github.io/VO-2SS/), see [web/README.md](../web/README.md). It is a web page that people open with a link
-and add to their home screen, with all data in their own browser. There are four pages: Today, Plan, Progress
-and Settings, and a short first start.
+Built on 27 December 2026, see [APP.md](APP.md). There are five pages: Home, Today, Plan, Progress and Settings,
+and a short first start. They first ran as a website, with Python in the browser. Garmin refuses requests from
+web pages, so that needed a server for each person. Now a small program on your own computer does it all:
 
-- **The rules** run as Python in the browser. In Chrome's and Safari's engines on a Mac they give exactly the
-  same results as on the command line. Starting takes 1 to 2 seconds there.
-- **Garmin** refuses requests from web pages, so each person runs [a small server](../server/README.md) of their
-  own. It passes data on and keeps nothing.
-- **intervals.icu** does allow web pages. It gives MyWhoosh rides, or everything from a watch connected there.
-- **Plan:** a calendar file with reminders.
+- **Garmin** is asked directly, with a key that each person makes.
+- **intervals.icu** gives MyWhoosh rides, or everything from a watch connected there. Still to try with a real
+  account. Ask intervals.icu for permission before many people use it.
+- **Plan:** a calendar file with reminders, so the plan can be on a phone too.
 - **Progress:** an export of a chosen period, made to give to an AI.
-- **Still to prove:** the speed on a real iPhone, and intervals.icu with a real account. Ask intervals.icu for
-  permission before many people use it.
-- **Still to make easier:** setting up the Garmin server without a terminal.
-
-The command line stays, for people who want no server at all.
+- **A model on the same computer** can read the data, so nothing has to go online for the AI analysis.
 
 ## What a person fills in
 
@@ -118,7 +112,5 @@ from the person's own data.
 7. **Personal AI analysis.**
 8. **Later:** race pacing. Swimming is in the plan already.
 
-The UI starts when the design examples are in. Sharing with friends comes after that: a one-command
-install for Mac and Windows, and a guide for the Garmin key.
-
-Until there are screens, everything works from the command line.
+Sharing with friends comes after that: a one-command install for Mac and Windows, and a guide for the
+Garmin key.

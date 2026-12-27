@@ -75,7 +75,7 @@ paper, and how each paper was read:
 | [research/plan.md](research/plan.md) | Easing off, strength, goals, race times, intervals, building up, tests |
 | [research/recovery.md](research/recovery.md) | Coffee, late training, sleep, breathing, stretching, food, screens, sleep scores |
 
-The short version, in the words of the app, is on the Research page ([research.js](../web/research.js)). The grades are
+The short version, in the words of the app, is on the Research page ([research.js](../src/vo2ss/web/research.js)). The grades are
 ours: **strong** (many studies say the same), **moderate** (some good studies, or one very large one), **weak** (small,
 few or mixed studies), **judgement** (our own choice, close to what coaches do).
 

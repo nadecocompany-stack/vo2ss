@@ -1,4 +1,4 @@
-"""What a person tells about themselves: checked here, for the command line and the web app."""
+"""What a person tells about themselves: checked here, for the command line and the screens."""
 
 from __future__ import annotations
 

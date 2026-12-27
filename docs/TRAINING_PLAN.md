@@ -72,7 +72,7 @@ vo2ss goal 5 25:00 --weeks 10
 ```
 
 "I want to run 5 km in 25:00 within 10 weeks." It works for running, from 3 km to a marathon, in 4 to 52 weeks. The
-web app has it on the Plan page. You get:
+app has it on the Plan page. You get:
 
 - **Is it possible?** Realistic, ambitious or too soon. If it is too soon: a realistic time for that day, and
   about when your own goal could be possible. If it is more than 10% away, the app gives no date.

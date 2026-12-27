@@ -202,7 +202,7 @@ between only beeps, short and full. If the plan makes a session easier, the voic
 1. **Test the audio** on a real iPhone: locked, with Spotify, and after opening the app again. It decides step 4.
 2. **Goal with a time** for running: what it asks, where you are, the gap, realistic or not, next milestone. **Done.**
 3. **Test sessions** in the plan: 5 km (**done**), 20 minutes, 400 and 200 m. Without them step 2 works with weak numbers.
-4. **The voice** in the web app, for every session with steps.
+4. **The voice** in the app, for every session with steps.
 5. **VO2max goal**, with 4 × 4 minutes.
 6. **Triathlon goal:** time budget, combined session, minutes per sport.
 7. Watch or iPhone app, only if step 1 or real use shows the need.

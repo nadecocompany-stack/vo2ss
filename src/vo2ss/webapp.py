@@ -1,4 +1,4 @@
-"""The web app's way into the rules. Every question and every answer is plain JSON.
+"""The way from the screens into the rules. Every question and every answer is plain JSON.
 
 The pages in web/ only show what comes from here. They work nothing out themselves.
 """
@@ -6,6 +6,7 @@ The pages in web/ only show what comes from here. They work nothing out themselv
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 import time as clock
 from argparse import ArgumentTypeError
@@ -14,7 +15,7 @@ from dataclasses import asdict
 from datetime import date, time, timedelta
 from pathlib import Path
 
-from . import report
+from . import connections, report
 from .details import (
     CHECKS,
     between,
@@ -33,6 +34,7 @@ from .export import as_markdown
 from .followed import as_json as followed_json
 from .followed import followed, remember
 from .ics import calendar
+from .keys import KeyMissing, load_key
 from .library import SPORTS
 from .metrics import Metrics
 from .plan import MOST_WEEKS, WEEKDAYS, NotReady, Planner, advice_for_today
@@ -41,13 +43,12 @@ from .progress import facts, finished, records, trends
 from .recovery import latest
 from .sources import garmin, local, mywhoosh
 from .sources.common import Result, SourceProblem
-from .sources.server import ServerClient
 from .store import Store
 
-STEP_S = 1.5  # after this the screen gets a turn
+STEP_S = 0.5  # after this the screen gets a turn
 BODY = ("sleep_score", "sleep_h", "hrv", "resting_hr", "average_hr", "highest_hr")
 BODY += ("body_battery", "steps")
-# The rules name commands. In the web app these are places to go.
+# The rules name commands. On the screens these are places to go.
 COMMANDS = {
     ": vo2ss setup": " in Settings",
     ": vo2ss safety": " in Settings",
@@ -61,6 +62,10 @@ class WebApp:
         self.store = Store(path)
         self.job: Iterator[None] | None = None
         self.result = Result()
+
+    def close(self) -> None:
+        self.stop()
+        self.store.db.close()
 
     @property
     def today(self) -> date:
@@ -76,7 +81,7 @@ class WebApp:
             if ask is None:
                 raise ArgumentTypeError(f"Unknown question: {name}")
             answer = ask(self, **json.loads(args)) or {}
-        except (ArgumentTypeError, SourceProblem, NotReady) as problem:
+        except (ArgumentTypeError, KeyMissing, SourceProblem, NotReady) as problem:
             answer = {"error": _plain(str(problem))}
         return _plain(json.dumps(answer, default=str, ensure_ascii=False))
 
@@ -248,29 +253,65 @@ class WebApp:
 
     # --- getting data. A job runs in small steps, so the app stays usable.
 
-    def sync_garmin(self, address: str, password: str, days: int = 180, session=None) -> dict:
-        client = ServerClient(session or _session(), address, password)
+    def state(self) -> dict:
+        return connections.state()
+
+    def connect(self, place: str, key: str = "", days: int = 180, everything=True) -> None:
+        place = one_of(connections.PLACES)(place)
+        days = int(between(1, 3650)(str(days)))
         try:
-            client.check()
-        except garmin.HttpError as error:
-            raise SourceProblem(garmin.explain(error)) from error
-        since = self.today - timedelta(days=int(between(1, 3650)(str(days))))
-        return self._start(
-            lambda r: garmin.steps(self.store, client, r, since=since, today=self.today)
-        )
+            connections.connect(place, key, days, bool(everything), self.today)
+        except ValueError as problem:
+            raise ArgumentTypeError(str(problem)) from None
+        except KeyMissing:
+            raise ArgumentTypeError("Paste your key first") from None
 
-    def sync_intervals(self, key: str, everything=False, days: int = 180, session=None) -> dict:
-        session = session or _session()
-        session.auth = ("API_KEY", key.strip())
-        since = self.today - timedelta(days=int(between(1, 3650)(str(days))))
-        return self._start(
-            lambda r: mywhoosh.steps(
-                self.store, session, r, since=since, today=self.today, everything=bool(everything)
-            )
-        )
+    def disconnect(self, place: str) -> None:
+        connections.disconnect(one_of(connections.PLACES)(place))
 
-    def import_file(self, path: str) -> dict:
-        return self._start(lambda r: local.steps(self.store, Path(path), r))
+    def remember(self, known: bool | None = None, synced: bool | None = None) -> None:
+        """The first questions are done, or everything was fetched just now."""
+        if known:
+            connections.change(known=True)
+        if synced:
+            connections.change(synced=round(clock.time() * 1000))
+
+    def sync(self, place: str) -> dict:
+        place = one_of(connections.PLACES)(place)
+        saved = connections.state()[place]
+        if not saved:
+            raise ArgumentTypeError("This is not connected")
+        since = self.today - timedelta(days=saved["days"])
+        if place == "garmin":
+            source = garmin.connect()
+        else:
+            source = mywhoosh.connect(load_key(place))
+
+        def steps(result: Result) -> Iterator[None]:
+            about = {"since": since, "today": self.today}
+            with source:
+                if place == "garmin":
+                    yield from garmin.steps(self.store, source, result, **about)
+                else:
+                    about["everything"] = saved["everything"]
+                    yield from mywhoosh.steps(self.store, source, result, **about)
+
+        return self._start(steps)
+
+    def take_in(self, path: Path) -> str:
+        """A file that was put in our folder. It goes away when it was read."""
+
+        def steps(result: Result) -> Iterator[None]:
+            try:
+                yield from local.steps(self.store, path, result)
+            finally:
+                path.unlink(missing_ok=True)
+
+        try:
+            answer = self._start(steps)
+        except SourceProblem as problem:
+            answer = {"error": str(problem)}
+        return json.dumps(answer, ensure_ascii=False)
 
     def _start(self, steps) -> dict:
         self.stop()
@@ -282,8 +323,10 @@ class WebApp:
         """Go on for a moment with the job. It also reads the new workouts, bit by bit."""
         until, busy = clock.monotonic() + STEP_S, self.job is not None
         try:
-            while busy and clock.monotonic() < until:
+            while busy:  # at least one step, also on a slow computer
                 busy = next(self.job, self) is not self
+                if clock.monotonic() >= until:
+                    break
         except (SourceProblem, sqlite3.Error):
             self.stop()
             raise
@@ -306,11 +349,55 @@ class WebApp:
             self.job.close()
         self.job = None
 
+    # --- the database as a whole
 
-def _session():
-    import requests
+    def backup(self) -> bytes:
+        return self.store.db.serialize()
 
-    return requests.Session()
+    def restore(self, path: Path) -> dict:
+        """Try the copy first. It only takes over when every part can be read."""
+        try:
+            good = _is_ours(path)
+        except Exception:  # anything can be in there
+            good = False
+        if not good:
+            path.unlink(missing_ok=True)
+            return {"error": "This is not a copy of VO-2SS data"}
+        self.close()
+        try:
+            os.replace(path, self.path)
+        finally:
+            self.store = Store(self.path)
+        return {}
+
+    def delete_everything(self, sure: bool = False) -> None:
+        if sure is not True:
+            raise ArgumentTypeError("Nothing was deleted")
+        self.close()
+        try:
+            connections.forget_everything()
+            self.path.unlink(missing_ok=True)
+        finally:
+            self.store = Store(self.path)
+
+
+def _is_ours(path: Path) -> bool:
+    with open(path, "rb") as file:
+        if file.read(16) != b"SQLite format 3\0":
+            return False
+    copy = WebApp(path)
+    try:
+        # Only tables and an index belong in it, nothing that acts by itself.
+        kinds = {row[0] for row in copy.store.db.execute("SELECT type FROM sqlite_master")}
+        whole = copy.store.db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        pages = ("settings", "progress", "today")
+        return (
+            whole
+            and kinds <= {"table", "index"}
+            and all("error" not in json.loads(copy.call(page)) for page in pages)
+        )
+    finally:
+        copy.close()
 
 
 def _workout(m: Metrics, w) -> dict:
@@ -348,9 +435,12 @@ ACTIONS = {
     "weekly": WebApp.weekly,
     "export": WebApp.export,
     "calendar": WebApp.calendar,
-    "sync_garmin": WebApp.sync_garmin,
-    "sync_intervals": WebApp.sync_intervals,
-    "import_file": WebApp.import_file,
+    "state": WebApp.state,
+    "connect": WebApp.connect,
+    "disconnect": WebApp.disconnect,
+    "remember": WebApp.remember,
+    "sync": WebApp.sync,
+    "delete_everything": WebApp.delete_everything,
     "step": WebApp.step,
     "stop": WebApp.stop,
 }

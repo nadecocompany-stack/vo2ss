@@ -21,11 +21,8 @@ node_modules/
 *-key
 *token*.json
 # Design tokens are colours and sizes, not keys
-!brand/tokens.json
+!src/vo2ss/web/brand/tokens.json
 
 # Examples from others, such as design references
 *.pdf
 /*.html
-
-# The web app
-web/.cache/
