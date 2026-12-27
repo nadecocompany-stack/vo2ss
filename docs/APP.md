@@ -7,6 +7,7 @@ online: your data, your keys and the pages all stay on this computer.
 - [`webapp.py`](../src/vo2ss/webapp.py) answers them with the same rules as the command line. The pages only show
   what comes out, and work nothing out themselves.
 - [`connections.py`](../src/vo2ss/connections.py) knows what is connected.
+- [`ai.py`](../src/vo2ss/ai.py) runs the model behind the page Ask. See [AI.md](AI.md).
 - [`shortcut.py`](../src/vo2ss/shortcut.py) makes the shortcut on a Mac.
 
 It stops by itself after 8 hours without use. After an update, the next start replaces the old one.
@@ -30,7 +31,7 @@ They are in [`src/vo2ss/web`](../src/vo2ss/web).
 |---|---|
 | `api.js` | Asks the program |
 | `app.js` | Starting, moving between pages, fetching data |
-| `home.js`, `today.js`, `plan.js`, `progress.js`, `settings.js`, `welcome.js`, `research.js` | The pages. A finding in `research.js` needs a source that somebody read |
+| `home.js`, `today.js`, `plan.js`, `progress.js`, `questions.js`, `settings.js`, `welcome.js`, `research.js` | The pages. A finding in `research.js` needs a source that somebody read |
 | `hero.js` | The runner from the brand kit, with real readings |
 | `theme.js` | Dark or light, before the first picture |
 | `forms.js`, `charts.js`, `workout.js`, `ui.js` | Parts that pages share |

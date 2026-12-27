@@ -6,12 +6,13 @@ import { home } from "./home.js";
 import { today } from "./today.js";
 import { plan } from "./plan.js";
 import { progress } from "./progress.js";
+import { questions } from "./questions.js";
 import { research } from "./research.js";
 import { settings } from "./settings.js";
 import { welcome } from "./welcome.js";
 
-const PAGES = { home, today, plan, progress, settings, welcome, research };
-const TITLES = { home: "Home", today: "Today", plan: "Plan", progress: "Progress", settings: "Settings", welcome: "Welcome", research: "Research" };
+const PAGES = { home, today, plan, progress, ask: questions, settings, welcome, research };
+const TITLES = { home: "Home", today: "Today", plan: "Plan", progress: "Progress", ask: "Ask", settings: "Settings", welcome: "Welcome", research: "Research" };
 const SYNC_AFTER_MS = 3 * 3600 * 1000;
 const PAUSE_MS = 250; // Garmin gives no numbers for its limits, so go gently
 

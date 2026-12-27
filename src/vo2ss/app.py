@@ -13,6 +13,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -20,13 +21,16 @@ import tempfile
 import threading
 import time
 import webbrowser
+from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
+from .ai import Local, NoModel
 from .keys import write_private
 from .store import data_dir
 from .webapp import WebApp
@@ -94,6 +98,7 @@ class Server(ThreadingHTTPServer):
         self.key, self.version, self.used = app_key(), version(), time.monotonic()
         # One at a time and always in the same thread: there is one database.
         self.python = ThreadPoolExecutor(max_workers=1)
+        self.ai = Local()  # takes long, so it stays out of that thread
         try:
             self.app = self.do(make or (lambda: WebApp(data_dir() / "vo2ss.db")))
         except BaseException:
@@ -111,6 +116,7 @@ class Server(ThreadingHTTPServer):
             self.serve_forever()
         finally:
             self.server_close()
+            self.ai.stop()
             self.do(self.app.close)
             self.python.shutdown()
 
@@ -188,11 +194,46 @@ class Handler(BaseHTTPRequestHandler):
         elif name == "quit":
             self._json({})
             threading.Thread(target=self.server.shutdown).start()
+        elif name in ("ai", "ai_model", "ai_ask"):
+            self._ai(name, json.loads(args or b"{}"))
         elif name == "backup":
             self._send(200, do(app.backup), "application/octet-stream")
         else:
             text = do(app.call, name, args.decode() or "{}")
             self._send(200, text.encode(), "application/json")
+
+    def _ai(self, name: str, args: dict) -> None:
+        """The model on this computer. An answer comes word by word, each part on its own line."""
+        ai = self.server.ai
+        try:
+            if name == "ai":
+                return self._json(ai.state())
+            if name == "ai_model":
+                return self._lines(ai.download())
+            facts = json.loads(self.server.do(self.server.app.call, "facts"))
+            if "error" in facts:
+                raise NoModel(facts["error"])
+            self._lines(ai.answer(facts["text"], **args))
+        except NoModel as problem:
+            self._json({"error": str(problem)})
+
+    def _lines(self, parts: Iterator[dict]) -> None:
+        # When the page goes away, writing fails, and closing the parts makes the model stop too.
+        with closing(parts):
+            first = next(parts, {})  # until here a problem can still be the whole answer
+            self.close_connection = True  # the end of the answer is the end of the connection
+            self._start(200, "application/x-ndjson")
+            self.end_headers()
+            try:
+                self._line(first)
+                for part in parts:
+                    self._line(part)
+            except NoModel as problem:
+                self._line({"error": str(problem)})
+        self.server.used = time.monotonic()
+
+    def _line(self, part: dict) -> None:
+        self.wfile.write(json.dumps(part).encode() + b"\n")
 
     def _take_file(self, name: str, query: dict, length: int) -> None:
         """A file goes to the private folder first, as a Strava archive can be very large."""
@@ -238,16 +279,19 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, json.dumps(answer).encode(), "application/json")
 
     def _send(self, status: int, data: bytes, kind: str) -> None:
+        self._start(status, kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _start(self, status: int, kind: str) -> None:
         self.send_response(status)
         for name, value in SAFETY.items():
             self.send_header(name, value)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", kind)
-        self.send_header("Content-Length", str(len(data)))
         if self.close_connection:
             self.send_header("Connection", "close")
-        self.end_headers()
-        self.wfile.write(data)
 
 
 # --- starting
@@ -299,6 +343,8 @@ def run(port: int = PORT, browser: bool = True) -> None:
         if browser:
             threading.Thread(target=show, args=(port,)).start()
         print(f"VO-2SS runs on http://{server.address}  (stop with Ctrl+C)", flush=True)
+        # Being told to stop is a normal end, which also stops the model.
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit())
         server.run()
     elif browser:
         show(port)

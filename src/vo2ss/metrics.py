@@ -54,13 +54,14 @@ PLAN_DETAILS |= {"races", "away", "fixed", "target"}
 
 
 class Metrics:
-    def __init__(self, store: Store, today: date | None = None) -> None:
+    def __init__(self, store: Store, today: date | None = None, without: tuple = ()) -> None:
         self.today, self.store = today or date.today(), store
         summaries = store.summaries()
         self.workouts = [
             workout
             for row in store.activities()
-            if (workout := _workout(row, summaries.get(row["id"], {}))).day <= self.today
+            if row["source"] not in without
+            and (workout := _workout(row, summaries.get(row["id"], {}))).day <= self.today
         ]
         self.profile = store.profile_history()
         self.health: dict[str, Series] = load_health(store)

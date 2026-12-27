@@ -12,6 +12,7 @@ export function privacy() {
     [
       "Your training, sleep and health data stay on this computer, in a folder that only your own account can open. The makers of VO-2SS cannot see anything.",
       "The app only contacts the places you connect: Garmin and intervals.icu. It sends them your key, and nothing about you to anyone else.",
+      "The AI model on the page Ask runs on this computer. Only the first time, the app gets it from ollama.com.",
       "Your keys are in the same folder. Someone who can use your account on this computer can see your data, so lock it when you walk away.",
       "Only this computer can open these pages. Other devices and other websites cannot.",
     ].map((text) => h("li", {}, text)),
@@ -33,6 +34,7 @@ function wipe(ask) {
         "Garmin: remove the key on connect.garmin.com, under your personal API settings.",
         "intervals.icu: make a new API key in its settings, so the old one stops working.",
       ].map((text) => h("li", {}, text))),
+      h("p.note", {}, "The AI model stays, as other programs may use it too. It holds nothing about you."),
       h("div.actions", {}, go),
     ];
   });

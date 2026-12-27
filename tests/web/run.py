@@ -14,7 +14,7 @@ folder, port = Path(sys.argv[1]), int(sys.argv[2])
 slow = float(sys.argv[3]) if len(sys.argv) > 3 else 0
 os.environ["VO2SS_HOME"] = tempfile.mkdtemp(dir=folder)
 
-from vo2ss import app  # noqa: E402
+from vo2ss import ai, app  # noqa: E402
 from vo2ss.sources import garmin, mywhoosh  # noqa: E402
 from vo2ss.sources.common import SourceProblem  # noqa: E402
 
@@ -127,6 +127,11 @@ class Intervals:
         answer.status_code, answer._content = 200, b"[]"
         return answer
 
+
+# Ollama is there as soon as the test says so.
+fake = folder / f"ollama-{port}"
+os.environ["FAKE_MODELS"] = str(folder / f"models-{port}")
+ai.find_program = lambda: str(fake) if fake.exists() else None
 
 garmin.connect, mywhoosh.connect = connect, lambda key: Intervals()
 app.webbrowser.open = lambda address: print(address, flush=True)

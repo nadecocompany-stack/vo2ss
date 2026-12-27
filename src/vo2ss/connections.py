@@ -44,7 +44,8 @@ def state() -> dict:
         else None
         for place in PLACES
     }
-    return {"known": bool(saved.get("known")), "synced": saved.get("synced")} | places
+    known, strava = (bool(saved.get(name)) for name in ("known", "ai_strava"))
+    return {"known": known, "synced": saved.get("synced"), "ai_strava": strava} | places
 
 
 def connect(place: str, key: str, days: int, everything: bool, today: date) -> None:

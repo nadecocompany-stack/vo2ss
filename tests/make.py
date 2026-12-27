@@ -90,7 +90,9 @@ def zipped(files: dict[str, bytes]) -> bytes:
     return buffer.getvalue()
 
 
-def workout(store, day, *, sport="ride", parts=((3600, 0.65),), top=250, hr=None) -> None:
+def workout(
+    store, day, *, sport="ride", parts=((3600, 0.65),), top=250, hr=None, source="file"
+) -> None:
     """Save a workout made of (seconds, part of the threshold). "top" is that threshold."""
     values = [part * top for seconds, part in parts for _ in range(seconds)]
     streams = {"t": list(range(len(values) + 1))}
@@ -106,7 +108,7 @@ def workout(store, day, *, sport="ride", parts=((3600, 0.65),), top=250, hr=None
         streams["hr"] = [*beats, beats[-1]]
     added = store.add(
         Activity(
-            source="file",
+            source=source,
             source_id=f"{day}-{sport}",
             sport=sport,
             start=datetime.combine(day, time(12), UTC),

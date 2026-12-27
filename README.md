@@ -85,10 +85,16 @@ It follows your plan, unless your body needs something easier.
 - Ill or injured: `vo2ss feel ill` (add `--fever` if you have one), and later `vo2ss feel well`
 - Goals: `fitness`, `short` or `long` races, or `ftp`
 
+## Ask about your training
+
+The page Ask answers questions about your own numbers, with an AI model that runs on your computer. Nothing you
+ask leaves it. It needs [Ollama](https://ollama.com/download), a model of 7.6 GB that the page can get for you,
+and about 16 GB of memory. The advice and the plan keep coming from the fixed rules. See [docs/AI.md](docs/AI.md).
+
 ## Your data
 
 Everything stays in the folder `.vo2ss` in your home folder, for the screens and the commands alike. The app
-only contacts Garmin and intervals.icu, if you connect them. Never share your keys: each person makes their own.
+only contacts Garmin and intervals.icu, if you connect them, and ollama.com to get the AI model. Never share your keys: each person makes their own.
 
 VO-2SS is not a medical device. It is not made by or linked to Garmin, Strava, MyWhoosh or intervals.icu.
 

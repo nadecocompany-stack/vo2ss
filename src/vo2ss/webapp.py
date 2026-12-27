@@ -16,6 +16,7 @@ from datetime import date, time, timedelta
 from pathlib import Path
 
 from . import connections, report
+from .brief import brief
 from .details import (
     CHECKS,
     between,
@@ -156,6 +157,7 @@ class WebApp:
             "first": min((w.day for w in m.workouts), default=None),
             "last": max((w.day for w in m.workouts), default=None),
             "nights": len(m.health["sleep_h"]),
+            "strava": any(row["source"] == "strava" for row in self.store.activities()),
         }
 
     # --- what the person tells
@@ -251,6 +253,13 @@ class WebApp:
         text = calendar(Planner(m), weeks=weeks, at=start, remind=remind)
         return {"name": "vo2ss-plan.ics", "text": text}
 
+    def facts(self) -> dict:
+        """What the model on this computer gets to read, the same as the page shows."""
+        m = self.metrics()
+        if connections.state()["ai_strava"]:
+            return {"text": brief(m)}
+        return {"text": brief(m, Metrics(self.store, self.today, without=("strava",)))}
+
     # --- getting data. A job runs in small steps, so the app stays usable.
 
     def state(self) -> dict:
@@ -269,8 +278,10 @@ class WebApp:
     def disconnect(self, place: str) -> None:
         connections.disconnect(one_of(connections.PLACES)(place))
 
-    def remember(self, known: bool | None = None, synced: bool | None = None) -> None:
-        """The first questions are done, or everything was fetched just now."""
+    def remember(self, known=None, synced=None, ai_strava: bool | None = None) -> None:
+        """The first questions are done, everything was fetched just now, or what the AI may see."""
+        if ai_strava is not None:
+            connections.change(ai_strava=ai_strava is True or None)
         if known:
             connections.change(known=True)
         if synced:
@@ -434,6 +445,7 @@ ACTIONS = {
     "away": WebApp.away,
     "weekly": WebApp.weekly,
     "export": WebApp.export,
+    "facts": WebApp.facts,
     "calendar": WebApp.calendar,
     "state": WebApp.state,
     "connect": WebApp.connect,

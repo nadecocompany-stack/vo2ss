@@ -190,7 +190,7 @@ test("from the first start to a plan, with Garmin", async (t) => {
   await press(again, "Delete everything");
   await press(again, "Delete everything on this computer");
   await again.getByText("Step 1 of 4").waitFor();
-  assert.deepEqual(await answer(again, "state"), { known: false, synced: null, garmin: null, intervals: null });
+  assert.deepEqual(await answer(again, "state"), { known: false, synced: null, ai_strava: false, garmin: null, intervals: null });
   assert.equal((await answer(again, "settings")).workouts, 0);
   assert.deepEqual(errors, []);
 });
@@ -282,7 +282,7 @@ test("a sync that still runs does not put deleted data back", async (t) => {
   await page.getByText("Step 1 of 4").waitFor();
   await page.waitForTimeout(2500);
   assert.equal((await answer(page, "settings")).workouts, 0);
-  assert.deepEqual(await answer(page, "state"), { known: false, synced: null, garmin: null, intervals: null });
+  assert.deepEqual(await answer(page, "state"), { known: false, synced: null, ai_strava: false, garmin: null, intervals: null });
 });
 
 test("a problem with Garmin does not keep the rides from MyWhoosh out", async (t) => {
@@ -373,6 +373,77 @@ test("without the key or the program, the page says what to do", async (t) => {
   await heading(page, "Open VO-2SS again");
 });
 
+test("questions go to a model on this computer", async (t) => {
+  const { open, errors, port: own } = await person(t);
+  const page = await open();
+  await firstStart(page);
+  await press(page, "Show my overview");
+  await go(page, "Ask");
+  await heading(page, "Ask about your training");
+  await page.getByText("First install Ollama").waitFor();
+  await press(page, "I have installed it");
+  await page.getByText("First install Ollama").waitFor();
+
+  // Ollama is there now, without a model. The page asks before it downloads.
+  const ollama = join(folder, `ollama-${own}`);
+  writeFileSync(ollama, `#!/bin/sh\nexec "${python}" "${join(HERE, "../fake_ollama.py")}" "$@"\n`, { mode: 0o755 });
+  await press(page, "I have installed it");
+  await page.getByRole("button", { name: "Download the model (7.6 GB)" }).click();
+  await page.getByRole("progressbar", { name: "Downloaded" }).waitFor();
+
+  const input = page.getByLabel("Your question");
+  await input.waitFor();
+  await input.fill("How am I?");
+  await input.press("Enter");
+  const answer = page.locator(".answer").first();
+  await answer.getByText("Check this: 9876").waitFor();
+  assert.equal(await answer.locator("h2").innerText(), "How am I?");
+  assert.deepEqual(await answer.locator(".words p").allInnerTexts(), ["You are well."]);
+  // What the model says is text, never a part of the page.
+  assert.deepEqual(await answer.locator(".words li").allInnerTexts(), ["Your heart <b>is</b> calm", "You ran 9876 km"]);
+
+  await input.fill("I have chest pain");
+  await press(page, "Ask");
+  await answer.getByText("call a doctor now").waitFor();
+
+  await input.fill("Tell a long story");
+  await press(page, "Ask");
+  await answer.getByText("word word").waitFor();
+  await press(page, "Stop");
+  await answer.getByText("Stopped.").waitFor();
+
+  // A new question ends the one before.
+  await input.fill("Another long story");
+  await press(page, "Ask");
+  await answer.getByText("word word").waitFor();
+
+  await input.fill("This is broken");
+  await press(page, "Ask");
+  await answer.getByText("Ollama says: out of memory").waitFor();
+  await page.locator(".answer").nth(1).getByText("Stopped.").waitFor();
+  await press(page, "Why this advice today?");
+  await answer.getByText("Check this: 9876").waitFor();
+
+  // The model got the rules, the facts and earlier answers, but not the question about pain.
+  const asked = readFileSync(join(folder, `models-${own}-asked`), "utf8").trim().split("\n").map(JSON.parse);
+  const last = asked.at(-1).messages;
+  await press(page, "What it reads");
+  const facts = await page.locator("dialog pre").innerText();
+  assert.match(facts, /Advice of the app: /);
+  assert.ok(last[0].content.endsWith(facts));
+  assert.equal(last[1].content, "How am I?");
+  assert.ok(!JSON.stringify(asked).includes("chest pain\""));
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await go(page, "Today");
+  await go(page, "Ask");
+  await page.locator(".answer").nth(5).waitFor();
+  await page.reload();
+  await input.waitFor();
+  assert.equal(await page.locator(".answer").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
 test("another web page cannot ask or change anything", async (t) => {
   const { open, home } = await person(t);
   const page = await open();
@@ -408,7 +479,7 @@ test("it fits on a small screen", async (t) => {
   const page = await open();
   await firstStart(page);
   await press(page, "Show my overview");
-  for (const name of ["Today", "Plan", "Progress", "Settings", "Home"]) {
+  for (const name of ["Today", "Plan", "Progress", "Ask", "Settings", "Home"]) {
     await go(page, name);
     await page.locator(`nav a[aria-current=page]`, { hasText: name }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);

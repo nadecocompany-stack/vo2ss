@@ -74,8 +74,7 @@ like "why am I tired this month?" or "what changed since my best 10 km?".
 - It sees the person's own metrics, workouts, sleep, HRV, profile and the advice the rules gave.
 - It may explain, spot patterns and suggest a change. It cannot switch off a safety rule, a rest day or
   the running limit.
-- Each person picks a model on their own computer, or an online one with their own key. Before the
-  first online question, the app shows what will be sent.
+- The model runs on the person's own computer. An online one is not built.
 - Every activity keeps its source. Strava's API policy bans AI use. We read a person's own export as
   falling outside it, but that is not certain, so Strava activities stay out unless the person turns
   them on.
@@ -110,6 +109,7 @@ from the person's own data.
 5. **Recovery:** sleep, breathing, mobility and strength.
 6. **Out:** workout files. The calendar file is done.
 7. **Personal AI analysis.**
+   *Built on 27 December 2026, see [AI.md](AI.md). Tested with a made-up model, and by hand with a real one.*
 8. **Later:** race pacing. Swimming is in the plan already.
 
 Sharing with friends comes after that: a one-command install for Mac and Windows, and a guide for the
