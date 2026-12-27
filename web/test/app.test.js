@@ -237,8 +237,9 @@ test("only one tab works at a time, so nothing gets lost", async () => {
   await context.close();
 });
 
-test("the second start needs nothing from the internet", async () => {
+test("the second start needs nothing from the internet", async (t) => {
   const own = await serveApp(join(HERE, "../dist"), 8163);
+  t.after(() => own.server.close());
   const { context } = await phone();
   const open = async () => {
     const page = await context.newPage();
@@ -247,14 +248,14 @@ test("the second start needs nothing from the internet", async () => {
   };
   const page = await open();
   await page.getByText("Step 1 of 4").waitFor();
-  await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active);
+  // Only then is every file kept. waitForFunction does not wait for a promise, so it was sometimes too early.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.close();
   own.asked.length = 0;
   const again = await open();
   await again.getByText("Step 1 of 4").waitFor();
   assert.deepEqual(own.asked.filter((path) => !["/version.json", "/sw.js"].includes(path)), []);
   await context.close();
-  own.server.close();
 });
 
 test("on a computer the files are downloads", async () => {
