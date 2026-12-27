@@ -13,11 +13,13 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="brand/logo/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/app-180.png">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="brand/tokens.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <svg class="symbols" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4 20.5 11"/><path d="M6 9.5V20H18V9.5"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3.5 7H12M16 7H20.5M3.5 17H8M12 17H20.5"/><path d="M12 5h4v4h-4zM8 15h4v4H8z"/></symbol>
     <symbol id="i-run" viewBox="0 0 24 24"><circle cx="15" cy="4.5" r="1.75"/><path d="M7 9.5 10.5 7.5 13.5 8.5 11 13.5 14.5 16 13.5 21"/><path d="M13.5 8.5 15.5 11.5 18.5 11.5"/><path d="M11 13.5 9.5 17 5 17.5"/></symbol>
     <symbol id="i-rest" viewBox="0 0 24 24"><path d="M3 18V7"/><path d="M3 15H21V18"/><path d="M21 15V13A3 3 0 0 0 18 10H10V15"/><circle cx="6.5" cy="11.5" r="1.5"/></symbol>
@@ -37,13 +39,15 @@
     <symbol id="i-swim" viewBox="0 0 24 24"><circle cx="17.5" cy="8.5" r="1.75"/><path d="M4 13.5 11 9.5 8 6 12.5 5"/><path d="M11 9.5 14.5 13"/><path d="M3 16.5C4.5 15 6 15 7.5 16.5S10.5 18 12 16.5 15 15 16.5 16.5 19.5 18 21 16.5"/><path d="M6 20.5C7 19.7 8 19.7 9 20.5S11 21.3 12 20.5 14 19.7 15 20.5 17 21.3 18 20.5"/></symbol>
   </svg>
   <header><div class="wrap">
-    <a class="logo" href="#today"><img src="brand/logo/logo-on-dark.svg" alt="VO-2SS"></a>
+    <a class="logo" href="#home" aria-label="VO-2SS, home"><img class="on-dark" src="brand/logo/logo-on-dark.svg" alt=""><img class="on-light" src="brand/logo/logo-on-light.svg" alt=""></a>
     <nav class="tabs" aria-label="Pages" hidden>
+      <a href="#home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
       <a href="#today"><svg class="icon" aria-hidden="true"><use href="#i-time"/></svg>Today</a>
       <a href="#plan"><svg class="icon" aria-hidden="true"><use href="#i-plan"/></svg>Plan</a>
       <a href="#progress"><svg class="icon" aria-hidden="true"><use href="#i-trend"/></svg>Progress</a>
       <a href="#settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Settings</a>
     </nav>
+    <div class="choice" id="theme" role="group" aria-label="Dark or light"><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>
   </div></header>
   <p id="busy" role="status" hidden></p>
   <main class="wrap" id="page" tabindex="-1">

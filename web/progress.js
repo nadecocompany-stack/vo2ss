@@ -245,6 +245,7 @@ let counted = "hours";
 
 export async function progress({ ask }) {
   const root = h("div");
+  if (location.hash === "#progress/body") view = "body";
   async function draw() {
     const data = await ask("progress", { days: Number(period) });
     if (data.error) throw new Error(data.error);

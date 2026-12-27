@@ -1,10 +1,11 @@
 // The questions about a person and their data. Settings and the first start both use these.
 
 import * as keep from "./keep.js";
-import { DAYS, SPORTS, button, capital, choice, count, field, h, yesNo } from "./ui.js";
+import { DAYS, SPORTS, button, capital, choice, count, field, h, stepper, yesNo } from "./ui.js";
 
 const GOALS = { fitness: "All-round fitness", short: "Short races", long: "Long races", ftp: "A higher FTP" };
 const LEVELS = { beginner: "Beginner", recreational: "Regular", competitive: "Competitive" };
+const FIRST_MINUTES = 30; // for somebody who did not fill in anything yet
 const PERIODS = { 90: "3 months", 180: "6 months", 365: "1 year", 1095: "3 years" };
 
 const input = (value, more = {}) => h("input", { type: "text", autocomplete: "off", value: value ?? "", ...more });
@@ -24,7 +25,7 @@ async function send(ask, args, fields, status) {
 
 export function training(ask, profile, { words = "Save", after } = {}) {
   const sports = Object.fromEntries(["run", "ride", "swim", "strength"].map((s) => [s, h("input", { type: "checkbox", checked: profile.sports?.includes(s) })]));
-  const time = Object.fromEntries(Object.keys(DAYS).map((d) => [d, h("input", { type: "text", inputmode: "numeric", placeholder: "–", value: profile.time?.[d] ?? "" })]));
+  const time = Object.fromEntries(Object.keys(DAYS).map((d) => [d, h("input", { type: "text", inputmode: "numeric", placeholder: "–", value: profile.time ? (profile.time[d] ?? "") : FIRST_MINUTES })]));
   const goal = choice("Goal", GOALS, profile.goal ?? "fitness");
   goal.classList.add("pairs");
   const level = choice("Level", LEVELS, profile.level ?? "recreational");
@@ -33,7 +34,7 @@ export function training(ask, profile, { words = "Save", after } = {}) {
   const group = (label, note, ...inside) => h("div.field", { role: "group", "aria-label": label }, h("p.label", {}, label), note ? h("p.note", {}, note) : null, inside, h("p.wrong", { role: "alert" }));
   const fields = {
     sports: group("Your sports", "Only what you have the time, place and gear for.", h("div.checks", {}, Object.entries(sports).map(([s, box]) => h("label.check", {}, box, SPORTS[s])))),
-    time: group("Minutes you have", "The most you can train on each day. Leave a day empty if you cannot.", h("div.days", {}, Object.entries(time).map(([d, box]) => field(DAYS[d].slice(0, 3), box)))),
+    time: group("Minutes you have", "The most you can train on each day. Cannot train on a day? Go down until you see –.", h("div.days", {}, Object.entries(time).map(([d, box]) => field(DAYS[d].slice(0, 3), box, null, stepper(box, DAYS[d], { first: FIRST_MINUTES }))))),
     days_per_week: field("How many of those days", many),
     goal: group("Goal", null, h("div", {}, goal)),
     level: group("Level", null, h("div", {}, level)),
@@ -111,6 +112,7 @@ async function connect({ ask, sync, name, question, args, status, after }) {
   await ask("stop");
   if (problem) return void (status.textContent = problem);
   await keep.put(name, args);
+  await keep.put("known", true); // so closing the app now does not start the questions again
   status.textContent = "Connected. The first time takes a few minutes. You can use the app meanwhile, but keep it open.";
   const done = await sync();
   if (done && !done.error) status.textContent = `Connected. ${count(answer.added + done.added, "new workout")}.${done.notes?.length ? ` ${done.notes.join(" ")}` : ""}`;

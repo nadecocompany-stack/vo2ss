@@ -97,6 +97,7 @@ export async function settings({ ask, show, sync, importFiles }) {
       "About VO-2SS",
       version.version ? `Version ${version.version}` : null,
       h("p.soft", {}, "The advice comes from fixed rules, based on sports science. It is not medical advice, and it does not know everything about you. With pain, illness or doubt, ask a doctor."),
+      h("div.actions", {}, h("a.btn", { href: "#research" }, "The research behind it")),
       h("p.note", {}, "Free and open source, under the MIT licence. ", h("a", { href: "https://github.com/nadecocompany-stack/VO-2SS", target: "_blank", rel: "noreferrer" }, "The code"), ", and ", h("a", { href: "licences.txt" }, "the licences"), ". Not made by or connected with Garmin, Strava, MyWhoosh or intervals.icu."),
     ),
   ];

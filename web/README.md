@@ -17,7 +17,9 @@ Then open http://localhost:8080. The first build downloads Pyodide, and checks t
 | File | What it does |
 |---|---|
 | `app.js` | Starting, moving between pages, fetching data |
-| `today.js`, `plan.js`, `progress.js`, `settings.js`, `welcome.js` | The pages |
+| `home.js`, `today.js`, `plan.js`, `progress.js`, `settings.js`, `welcome.js`, `research.js` | The pages. A finding in `research.js` needs a source that somebody read |
+| `hero.js` | The runner from the brand kit, with real readings |
+| `theme.js` | Dark or light, before the first picture |
 | `forms.js`, `charts.js`, `workout.js`, `ui.js` | Parts that pages share |
 | `worker.js` | Runs Python, and saves the database in the browser |
 | `sw.js` | Lets the app start without internet |

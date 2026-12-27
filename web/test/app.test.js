@@ -58,11 +58,30 @@ const press = (page, name) => page.getByRole("button", { name, exact: true }).cl
 const go = (page, name) => page.getByRole("navigation").getByRole("link", { name }).click();
 const heading = (page, name) => page.getByRole("heading", { name, level: 1 }).waitFor();
 
+/** The first page is about the app. The questions come after it. */
+async function begin(page) {
+  await heading(page, "Your body, read line by line.");
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await page.getByText("Step 1 of 4").waitFor();
+}
+
 async function firstStart(page) {
-  await press(page, "Start");
+  await begin(page);
+  await press(page, "Next");
   await page.getByLabel("Run", { exact: true }).check();
   await page.getByLabel("Ride", { exact: true }).check();
   for (const [day, minutes] of [["Mon", 60], ["Wed", 60], ["Fri", 45], ["Sat", 120]]) await page.getByLabel(day, { exact: true }).fill(String(minutes));
+  for (const day of ["Tue", "Thu"]) await page.getByLabel(day, { exact: true }).fill("");
+  // Everybody starts with 30 minutes, and can use the arrows instead of typing.
+  const sunday = page.getByLabel("Sun", { exact: true });
+  const less = page.getByRole("button", { name: "Sunday: less" });
+  assert.equal(await sunday.inputValue(), "30");
+  await page.getByRole("button", { name: "Sunday: more" }).click();
+  assert.equal(await sunday.inputValue(), "35");
+  for (const minutes of ["30", "25", "20", "", ""]) {
+    await less.click();
+    assert.equal(await sunday.inputValue(), minutes);
+  }
   await press(page, "Next");
   await heading(page, "Three health questions");
   const no = page.getByRole("button", { name: "No", exact: true });
@@ -99,7 +118,18 @@ test("from the first start to a plan, with Garmin", async () => {
   await page.getByLabel("Password of your server").fill(PASSWORD);
   await press(page, "Connect Garmin");
   await page.getByText("Connected. 48 new workouts").waitFor({ timeout: 40_000 });
-  await press(page, "Go to Today");
+  await press(page, "Show my overview");
+
+  // The overview: real readings on the runner, and four parts that each lead to a page.
+  await page.locator(".card").first().waitFor();
+  assert.match(await page.locator(".hero canvas").getAttribute("aria-label"), /sleep: \d:\d\d h\. night hrv: \d+ ms\. load, 7 days: \d+/);
+  assert.deepEqual(await page.locator(".card h2 a").evaluateAll((all) => all.map((a) => a.hash)), ["#progress/body", "#plan", "#progress", "#settings"]);
+  assert.match(await page.locator(".card", { hasText: "These 4 weeks" }).innerText(), /Workouts\s+\d+\s+was \d+/);
+  await page.locator(".card").first().click();
+  await page.getByRole("button", { name: "Body", exact: true, pressed: true }).waitFor();
+  await page.getByRole("button", { name: "Training", exact: true }).click();
+
+  await go(page, "Today");
   await page.getByText("Sleep score").waitFor();
   assert.equal(await page.locator("dl.body > div").count(), 8);
   assert.match(await page.locator("dl.body > div", { hasText: "Steps so far" }).innerText(), /2,100[^]*Goal 8,000/);
@@ -178,7 +208,8 @@ test("files, a copy, being ill and races, without any connection", async () => {
   await page.getByText("12 new workouts, 0 already here").waitFor();
   await page.locator("input[type=file]").setInputFiles({ name: "<img src=x onerror=alert(1)>.zip", mimeType: "application/zip", buffer: Buffer.from("no zip") });
   await page.getByText("Damaged ZIP file").waitFor();
-  await press(page, "Go to Today");
+  await press(page, "Show my overview");
+  await go(page, "Today");
 
   await press(page, "I feel ill");
   await press(page, "I have a fever");
@@ -216,6 +247,7 @@ test("files, a copy, being ill and races, without any connection", async () => {
 
   const other = await phone();
   const fresh = await other.open("#welcome");
+  await fresh.getByText("Step 1 of 4").waitFor();
   await press(fresh, "I have a copy of my data");
   await heading(fresh, "Settings");
   await fresh.locator("input[type=file]").last().setInputFiles(copy);
@@ -226,12 +258,49 @@ test("files, a copy, being ill and races, without any connection", async () => {
   await context.close();
 });
 
+test("whoever closes the app before the last question does not connect again", async () => {
+  const { context, open, errors } = await phone();
+  const page = await open();
+  await firstStart(page);
+  await page.close(); // the answers are kept, so the questions go on where they were
+  const half = await open("#welcome");
+  await heading(half, "Your data");
+  await connectGarmin(half);
+  await half.getByText(/^Connected/).waitFor();
+  await half.close();
+  const again = await open();
+  await again.locator(".card").first().waitFor();
+  assert.match(await again.locator(".card", { hasText: "Your data" }).innerText(), /Garmin/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("dark or light stays, and every finding has a source", async () => {
+  const { context, open, errors } = await phone();
+  const page = await open();
+  await heading(page, "Your body, read line by line.");
+  const look = () => page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.querySelector("header").dataset.theme]);
+  assert.deepEqual(await look(), ["dark", "rgb(5, 6, 6)", "dark"]);
+  await press(page, "Light");
+  assert.deepEqual(await look(), ["light", "rgb(212, 214, 213)", "dark"]); // the runner stays dark, so the top too
+  await page.getByRole("link", { name: "The research", exact: true }).click();
+  await heading(page, "What the research says");
+  assert.equal((await look())[2], undefined);
+  const findings = await page.locator(".finding").evaluateAll((all) => all.map((one) => [...one.querySelectorAll("a")].map((a) => a.href)));
+  assert.ok(findings.length > 15 && findings.every((links) => links.length && links.every((href) => href.startsWith("https://doi.org/10."))));
+  await page.reload();
+  await heading(page, "What the research says");
+  assert.equal((await look())[0], "light");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("only one tab works at a time, so nothing gets lost", async () => {
   const { context, open, errors } = await phone();
   const first = await open();
-  await first.getByText("Step 1 of 4").waitFor();
+  await heading(first, "Your body, read line by line.");
   const second = await open();
-  await second.getByText("Step 1 of 4").waitFor();
+  await heading(second, "Your body, read line by line.");
   await first.getByText("Open in another tab").waitFor();
   assert.deepEqual(errors, []);
   await context.close();
@@ -247,13 +316,13 @@ test("the second start needs nothing from the internet", async (t) => {
     return page;
   };
   const page = await open();
-  await page.getByText("Step 1 of 4").waitFor();
+  await begin(page);
   // Only then is every file kept. waitForFunction does not wait for a promise, so it was sometimes too early.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.close();
   own.asked.length = 0;
   const again = await open();
-  await again.getByText("Step 1 of 4").waitFor();
+  await begin(again);
   assert.deepEqual(own.asked.filter((path) => !["/version.json", "/sw.js"].includes(path)), []);
   await context.close();
 });
@@ -261,6 +330,7 @@ test("the second start needs nothing from the internet", async (t) => {
 test("on a computer the files are downloads", async () => {
   const { context, open, errors } = await phone("Desktop Safari");
   const page = await open();
+  await begin(page);
   await press(page, "I have a copy of my data");
   const [file] = await Promise.all([page.waitForEvent("download"), press(page, "Make a copy")]);
   assert.match(file.suggestedFilename(), /^vo2ss-\d{4}-\d{2}-\d{2}\.db$/);

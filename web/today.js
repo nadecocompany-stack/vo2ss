@@ -40,7 +40,7 @@ function measure([name, unit, show], found, day) {
 }
 
 /** One line about recovery. The full numbers are below. */
-function recovery({ hrv_ms: hrv, resting_hr: pulse, sleep_h: sleep }, state) {
+export function recovery({ hrv_ms: hrv, resting_hr: pulse, sleep_h: sleep }, state) {
   if (state !== "well") return ["careful", "With a fever, chest pain or trouble breathing, call a doctor.", ""];
   const low = [];
   if (hrv.status === "low") low.push("your HRV is lower than normal");
@@ -161,7 +161,7 @@ export async function today({ ask, show, sync }) {
           : h("p.soft", {}, "Sleep, HRV and heart rate appear here once your watch is connected."),
         h("div.actions", {}, button("Fetch new data", async () => { const answer = await sync(); if (answer === null) location.hash = "#settings"; else show({ stay: true }); })),
       ),
-      h("p.note", {}, "Training advice from fixed rules, not medical advice. Stop when something hurts or feels wrong."),
+      h("p.note", {}, "Training advice from fixed rules, not medical advice. Stop when something hurts or feels wrong. ", h("a", { href: "#research" }, "The research behind it")),
     );
   }
   draw();

@@ -9,11 +9,12 @@ const COUNT = 4;
 
 export async function welcome({ ask, sync, importFiles }) {
   const root = h("div");
-  const { profile } = await ask("settings");
-  let step = 1;
+  let [{ profile }, connected, server] = await Promise.all([ask("settings"), keep.get("intervals"), keep.get("garmin")]);
+  // Whoever closed the app halfway goes on where they were.
+  let step = !profile.time ? 1 : !profile.safety ? 3 : 4;
   const finish = async () => {
     await keep.put("known", true);
-    location.hash = "#today";
+    location.hash = "#home";
   };
   const go = (to) => {
     step = to;
@@ -25,29 +26,32 @@ export async function welcome({ ask, sync, importFiles }) {
     root.replaceChildren(
       h("div.top", {}, h("p.label", {}, `Step ${step} of ${COUNT}`), h("h1", {}, title), words ? h("p.what.soft", {}, words) : null),
       h("div.part", {}, inside),
-      h("div.actions", {}, step > 1 ? button("Back", () => go(step - 1)) : null, step === COUNT ? button("Go to Today", finish, { class: "main" }) : null),
+      h("div.actions", {}, step > 1 ? button("Back", () => go(step - 1)) : null, step === COUNT ? button("Show my overview", finish, { class: "main" }) : null),
     );
 
   function draw() {
     if (step === 1)
       page(
-        "What to train today, and why",
-        "VO-2SS reads your own training and sleep, and tells you what to do next.",
+        "What happens with your data",
+        null,
         privacy(),
         h("p.soft", {}, "The advice is not medical advice. With pain, illness or doubt, ask a doctor. The app is for adults."),
         onPhone(),
-        h("div.actions", {}, button("Start", () => go(2), { class: "main" }), button("I have a copy of my data", async () => { await keep.put("known", true); location.hash = "#settings"; })),
+        h("div.actions", {}, button("Next", () => go(2), { class: "main" }), button("I have a copy of my data", async () => { await keep.put("known", true); location.hash = "#settings"; })),
       );
     if (step === 2) page("Your training", null, training(ask, profile, { words: "Next", after: async () => { Object.assign(profile, (await ask("settings")).profile); go(3); } }));
     if (step === 3) page("Three health questions", null, health(ask, profile.safety, { words: "Next", after: (answers) => { profile.safety = answers; go(4); } }));
     if (step === 4) {
-      const tools = { ask, sync, importFiles, again: draw };
+      const tools = { ask, sync, importFiles, again: async () => {
+        [connected, server] = [await keep.get("intervals"), await keep.get("garmin")];
+        draw();
+      } };
       page(
         "Your data",
         "Choose one, or skip this and do it later in Settings.",
         [
-          ["intervals.icu", "The easiest. Also for MyWhoosh.", intervals(tools)],
-          ["Garmin, with your own server", "Takes about 15 minutes to set up.", garmin(tools)],
+          ["intervals.icu", "The easiest. Also for MyWhoosh.", intervals(tools, connected)],
+          ["Garmin, with your own server", "Takes about 15 minutes to set up.", garmin(tools, server)],
           ["Strava archive or files", "Once, without a connection.", files(tools)],
         ].map(([title, note, inside]) => h("details", {}, h("summary", {}, title), h("div.inside", {}, h("p.note", {}, note), inside))),
       );

@@ -42,6 +42,7 @@ BRAND = [
     "fonts/DMMono-Medium.woff2",
     "fonts/HankenGrotesk-Variable.woff2",
     "logo/logo-on-dark.svg",
+    "logo/logo-on-light.svg",
     "logo/favicon.svg",
     "logo/motion.js",
 ]

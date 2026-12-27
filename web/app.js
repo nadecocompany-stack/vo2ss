@@ -2,14 +2,16 @@
 
 import * as keep from "./keep.js";
 import { $, button, count, h, isoDay, say } from "./ui.js";
+import { home } from "./home.js";
 import { today } from "./today.js";
 import { plan } from "./plan.js";
 import { progress } from "./progress.js";
+import { research } from "./research.js";
 import { settings } from "./settings.js";
 import { welcome } from "./welcome.js";
 
-const PAGES = { today, plan, progress, settings, welcome };
-const TITLES = { today: "Today", plan: "Plan", progress: "Progress", settings: "Settings", welcome: "Welcome" };
+const PAGES = { home, today, plan, progress, settings, welcome, research };
+const TITLES = { home: "Home", today: "Today", plan: "Plan", progress: "Progress", settings: "Settings", welcome: "Welcome", research: "Research" };
 const SYNC_AFTER_MS = 3 * 3600 * 1000;
 const PAUSE_MS = 500; // Garmin gives no numbers for its limits, so go gently
 
@@ -46,29 +48,49 @@ export function ask(name, args = {}) {
 // --- pages
 
 const place = $("#page");
+const starting = $(".start");
 let shown = 0;
+let started = false; // Python
 
 const current = () => {
   const name = location.hash.slice(1).split("/")[0];
-  return Object.hasOwn(PAGES, name) ? name : "today";
+  return Object.hasOwn(PAGES, name) ? name : "home";
 };
+
+/** The top of the first page lies over the runner, and the runner is dark in both looks. */
+function dress(name) {
+  const over = name === "home";
+  document.body.classList.toggle("over", over);
+  for (const part of [$("header"), $("#busy")])
+    if (over) part.dataset.theme = "dark";
+    else delete part.dataset.theme;
+  // On a phone the pages stand at the bottom, so away from the runner.
+  if (over && matchMedia("(max-width:640px)").matches) $(".tabs").dataset.theme = document.documentElement.dataset.theme;
+  else delete $(".tabs").dataset.theme;
+}
 
 export async function show({ stay = false } = {}) {
   const name = current();
   const turn = ++shown;
+  const known = await keep.get("known");
   document.title = `${TITLES[name]} – VO-2SS`;
-  $(".tabs").hidden = name === "welcome";
+  $(".tabs").hidden = !known || name === "welcome";
   for (const link of document.querySelectorAll(".tabs a")) {
     if (link.hash === `#${name}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   let page;
+  // Somebody new can read on while the calculations start. After that the wait needs a sign.
+  const wait = started ? 0 : setTimeout(() => turn === shown && place.replaceChildren(starting), 300);
+  if (!started && !stay) dress(null);
   try {
     page = await PAGES[name]({ ask, show, sync, importFiles });
   } catch (problem) {
     page = trouble(problem);
   }
+  clearTimeout(wait);
   if (turn !== shown) return; // the person went on to another page
+  dress(name);
   place.replaceChildren(...[page].flat());
   if (!stay) {
     scrollTo(0, 0);
@@ -204,25 +226,50 @@ async function offline() {
 
 async function start() {
   await onlyTab();
-  const [garmin, intervals, synced, known] = await Promise.all(["garmin", "intervals", "synced", "known"].map(keep.get));
-  begin();
-  if (!known && current() !== "welcome") history.replaceState(null, "", "#welcome");
+  const [garmin, intervals, synced, seen] = await Promise.all(["garmin", "intervals", "synced", "known"].map(keep.get));
+  const known = seen || garmin || intervals;
+  // Closed the app before the last question, but the data is connected: then the questions are done.
+  if (known && !seen) await keep.put("known", true);
+  if (!known && !["welcome", "research"].includes(current())) history.replaceState(null, "", "#home");
   const slow = setTimeout(() => ($("#starting").textContent = "Starting. The first time takes a little longer"), 2500);
-  try {
-    await ready;
-  } catch (problem) {
-    return place.replaceChildren(trouble(problem));
-  } finally {
-    clearTimeout(slow);
-  }
-  await show();
+  const python = begin().then(
+    () => (started = true),
+    (problem) => {
+      shown++;
+      dress(null);
+      place.replaceChildren(trouble(problem));
+    },
+  );
+  python.then(() => clearTimeout(slow));
   addEventListener("hashchange", () => show());
+  await show();
+  if (!(await python)) return;
   offline();
   if (known && (garmin || intervals) && navigator.onLine && Date.now() - (synced ?? 0) > SYNC_AFTER_MS) {
     const answer = await sync({ quiet: true });
     if (answer && !answer.error) show({ stay: true });
   }
 }
+
+// --- dark or light
+
+function theme(name) {
+  const root = document.documentElement;
+  if (name !== root.dataset.theme) {
+    root.dataset.theme = name;
+    try {
+      localStorage.setItem("theme", name);
+    } catch {
+      /* then it only counts until the app closes */
+    }
+    dress(current());
+    dispatchEvent(new Event("theme")); // pictures draw themselves again
+  }
+  for (const b of $("#theme").children) b.setAttribute("aria-pressed", b.dataset.v === name);
+  $('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--vo-bg").trim();
+}
+$("#theme").addEventListener("click", ({ target }) => target.dataset.v && theme(target.dataset.v));
+theme(document.documentElement.dataset.theme);
 
 // A button that fails says so, instead of doing nothing.
 addEventListener("unhandledrejection", (event) => say(`Something went wrong: ${event.reason?.message ?? event.reason}`));

@@ -125,6 +125,8 @@ export function workout(session) {
   canvas.addEventListener("pointerdown", follow);
   new ResizeObserver(draw).observe(canvas);
   document.fonts.ready.then(draw);
+  const theme = () => (canvas.isConnected ? draw() : removeEventListener("theme", theme));
+  addEventListener("theme", theme);
 
   return h(
     "div.graph",

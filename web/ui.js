@@ -92,10 +92,44 @@ export const section = (title, note, ...inside) =>
 
 export const button = (text, onclick, options = {}) => h("button.btn", { type: "button", onclick, ...options }, text);
 
-export function field(label, input, note) {
+export function field(label, input, note, around = input) {
   const id = input.id || `f${Math.random().toString(36).slice(2, 9)}`;
   input.id = id;
-  return h("div.field", {}, h("label", { for: id }, label), input, note ? h("p.note", {}, note) : null, h("p.wrong", { role: "alert" }));
+  return h("div.field", {}, h("label", { for: id }, label), around, note ? h("p.note", {}, note) : null, h("p.wrong", { role: "alert" }));
+}
+
+/** A number with small arrows, for whoever does not like typing. Under the lowest number it is empty. */
+export function stepper(input, name, { step = 5, low = 20, high = 600, first = 30 } = {}) {
+  const move = (up) => {
+    const now = Number(input.value) || 0;
+    let next = up ? Math.floor(now / step) * step + step : Math.ceil(now / step) * step - step;
+    if (!now) next = up ? first : 0;
+    input.value = next < low ? (up ? low : "") : Math.min(high, next);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const arrow = (up) => {
+    let wait;
+    const stop = () => clearTimeout(wait);
+    const again = (after) => (wait = setTimeout(() => (move(up), again(90)), after));
+    const b = h("button", { type: "button", tabindex: -1, "aria-label": `${name}: ${up ? "more" : "less"}` }, s("svg", { viewBox: "0 0 12 8", "aria-hidden": "true" }, s("path", { d: up ? "M1.5 6.5 6 2 10.5 6.5" : "M1.5 1.5 6 6 10.5 1.5" })));
+    b.addEventListener("pointerdown", (event) => {
+      if (event.button) return;
+      event.preventDefault(); // keeps the keyboard of a phone away
+      stop();
+      move(up);
+      again(450); // hold it to go on
+    });
+    for (const end of ["pointerup", "pointerleave", "pointercancel"]) b.addEventListener(end, stop);
+    b.addEventListener("click", (event) => event.detail || move(up)); // without a pointer, such as a screen reader
+    b.addEventListener("contextmenu", (event) => event.preventDefault());
+    return b;
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    move(event.key === "ArrowUp");
+  });
+  return h("div.stepper", {}, input, arrow(true), arrow(false));
 }
 
 /** One choice out of a few. The value is on the element, as with an input. */
