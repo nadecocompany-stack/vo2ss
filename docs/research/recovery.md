@@ -111,7 +111,7 @@ Grades: strong / moderate / weak / judgement, as in `docs/RESEARCH.md`.
 
 ## Claim 4. Breathing
 
-**Verdict: holds with other words.** One exploratory trial found a better mood right after the exercise. It did not find less anxiety or better sleep. I found no replication of cyclic sighing.
+**Verdict: holds with other words.** One exploratory trial found a better mood right after the exercise. Anxiety fell just as much with meditation, and sleep did not change. I found no replication of cyclic sighing.
 
 **Main source.** Balban et al. 2023, Cell Reports Medicine, [10.1016/j.xcrm.2022.100895](https://doi.org/10.1016/j.xcrm.2022.100895) (PMC9873947). Read in full, including the supplement. Remote randomised trial, **registered after the start** (NCT05304000; the authors call it exploratory, not pre-registered). 108 people enrolled, mostly Stanford students (mean age 27.97, range 18–81; 68.5% women). Groups: 24 mindfulness meditation (the comparison), 30 cyclic sighing, 21 box breathing, 33 cyclic hyperventilation with breath holds. 5 min a day for 28 days; adherence about 17.7 days (meditation) vs 19.6 days (breathing) out of 28.
 - Daily change in positive mood (PANAS, scale 10–50), measured right after the exercise: all breathing groups together vs meditation +1.893 points (CI 0.090 to 3.700); cyclic sighing vs meditation +2.751 (CI 0.615 to 4.887) (Fig. 2D, Fig. 3B). Box breathing and hyperventilation were not significantly different from meditation.
@@ -130,7 +130,7 @@ Grades: strong / moderate / weak / judgement, as in `docs/RESEARCH.md`.
 **Grade: weak.** Cyclic sighing: one exploratory, retrospectively registered trial with small groups and a mood effect right after the exercise. Slow breathing in general: weak to moderate (meta-analysis of small, some-concerns trials). Breathing-muscle training: weak (abstract only, low-quality evidence).
 
 **Text for the app.**
-- Found: "In one small trial, 5 minutes a day of breathing with long breaths out lifted mood a little right after, more than meditation. Anxiety and sleep did not change."
+- Found: "In one small trial, 5 minutes a day of breathing with long breaths out lifted mood a little right after, more than meditation. Both made people less tense. Sleep did not change."
 - In the app: "Long slow breaths out may help you feel calmer for a short while. Try it for 5 minutes. It is not a sleep fix."
 
 **Rule.** Advise cyclic sighing / slow breathing as a low-risk way to settle after training, framed as "may lift mood a little". Do not promise better sleep, less anxiety, or a "month-long" benefit; do not say it beats meditation in general. Lower the grade to Weak.
@@ -261,7 +261,7 @@ Not included, because I had no full text: **cool, dark bedroom.** Chevance et al
 
 1. **Claim 6:** the cited Frontiers paper is about daily eating windows (time-restricted eating), not a meal 2–3 h before bed; direct trials point the other way (a later dinner was not worse, and in rugby players better). The "2–3 hours" rule has no support.
 2. **Claim 1:** "Strong" and "9 hours" are too strong. The 45 min holds; the exact hours come from a model with wide bands; a later meta-analysis found no dose trend; and the one direct trial (men, same group) says one coffee is mostly fine until 4 h before bed while 400 mg hurts even at 12 h.
-3. **Claims 3, 4, 8:** the "46–113 min" is not a pooled result (4 small studies, none low risk of bias); cyclic sighing is one exploratory, retrospectively registered trial with no sleep or anxiety effect and no replication; the "chasing the score causes stress" source is a one-author editorial with no data.
+3. **Claims 3, 4, 8:** the "46–113 min" is not a pooled result (4 small studies, none low risk of bias); cyclic sighing is one exploratory, retrospectively registered trial with no sleep effect, no more effect on anxiety than meditation, and no replication; the "chasing the score causes stress" source is a one-author editorial with no data.
 
 Smaller points: Leota 2025 still shows small effects at 4 h for the hardest sessions and has WHOOP employees as authors; the NSF panel reached no consensus for adults on content or light.
 
