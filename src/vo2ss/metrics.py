@@ -49,7 +49,7 @@ class Workout:
 
 class Metrics:
     def __init__(self, store: Store, today: date | None = None) -> None:
-        self.today = today or date.today()
+        self.today, self.store = today or date.today(), store
         summaries = store.summaries()
         self.workouts = [
             workout

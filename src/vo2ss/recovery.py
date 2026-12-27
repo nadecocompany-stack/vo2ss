@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from statistics import mean, stdev
 
 from .store import Store
@@ -13,6 +13,7 @@ RECENT_DAYS = 7
 MIN_RECENT = 4  # Fewer nights than this say nothing about a week.
 BASELINE_DAYS = 60
 MIN_BASELINE = 21
+MIN_STEPS = 200  # Fewer in a whole day means that the watch was not worn.
 
 Series = dict[date, float]
 
@@ -30,6 +31,17 @@ def load_health(store: Store) -> dict[str, Series]:
             "sleep_score",
             "weight_kg",
             "vo2max_garmin",
+            "steps",
+            "steps_goal",
+            "floors",
+            "active_kcal",
+            "intensity_min",
+            "stress",
+            "body_battery",
+            "breathing",
+            "deep_h",
+            "rem_h",
+            "bedtime",
         )
     }
 
@@ -49,12 +61,16 @@ def load_health(store: Store) -> dict[str, Series]:
         put("sleep_h", day, seconds and seconds / 3600, 1, 20)
         put("sleep_score", day, item.get("sleepScore"), 1, 100)
         put("weight_kg", day, item.get("weight"), 30, 300)
+        put("steps", day, item.get("steps"), MIN_STEPS, 200_000)
+        put("breathing", day, item.get("respiration"), 5, 40)
+        put("vo2max_garmin", day, item.get("vo2max"), 15, 100)
     for item in _items(store, "hrv", "hrvSummaries"):
         put("hrv", item.get("calendarDate"), item.get("lastNightAvg"), 5, 300)
     for item in _items(store, "summary", "data"):
         beats = item.get("heartRate") or {}
         put("resting_hr", item.get("calendarDate"), beats.get("restingValue"), 25, 120)
         put("highest_hr", item.get("calendarDate"), beats.get("maxValue"), 40, 230)
+        _put_day(put, item)
     for answer in store.health("heart_avg"):
         for day, value in answer.items():
             put("average_hr", day, value, 30, 200)
@@ -63,6 +79,12 @@ def load_health(store: Store) -> dict[str, Series]:
         put("sleep_h", item.get("calendarDate"), seconds and seconds / 3600, 1, 20)
         score = ((item.get("sleepScores") or {}).get("overall") or {}).get("value")
         put("sleep_score", item.get("calendarDate"), score, 1, 100)
+        deep, rem = item.get("deepSleepSeconds"), item.get("remSleepSeconds")
+        # Without any deep or REM sleep, the watch did not measure the stages.
+        put("deep_h", item.get("calendarDate"), deep and deep / 3600, 0.01, 12)
+        put("rem_h", item.get("calendarDate"), rem and rem / 3600, 0.01, 12)
+        put("breathing", item.get("calendarDate"), item.get("averageRespirationValue"), 5, 40)
+        put("bedtime", item.get("calendarDate"), _bedtime(item), -12, 12)
     for item in _items(store, "weight", "dailyWeightSummaries"):
         grams = (item.get("latestWeight") or {}).get("weight")
         put("weight_kg", item.get("summaryDate"), grams and grams / 1000, 30, 300)
@@ -72,6 +94,34 @@ def load_health(store: Store) -> dict[str, Series]:
                 value = part.get("vo2MaxPreciseValue") or part.get("vo2MaxValue")
                 put("vo2max_garmin", part.get("calendarDate"), value, 15, 100)
     return series
+
+
+def _put_day(put, item: dict) -> None:
+    """What the watch counted over a whole day."""
+    day, movement = item.get("calendarDate"), item.get("movement") or {}
+    steps, minutes = movement.get("steps") or {}, item.get("intensityMinutes") or {}
+    if not isinstance(steps.get("value"), int | float) or steps["value"] < MIN_STEPS:
+        return  # Not worn. The zeros of such a day would pull every average down.
+    put("steps", day, steps.get("value"), MIN_STEPS, 200_000)
+    put("steps_goal", day, steps.get("goal"), 1, 200_000)
+    put("floors", day, (movement.get("floorsAscended") or {}).get("value"), 0, 2000)
+    put("active_kcal", day, (item.get("calories") or {}).get("burnedActive"), 0, 20_000)
+    put("stress", day, (item.get("stress") or {}).get("avgLevel"), 0, 100)
+    put("body_battery", day, (item.get("bodyBattery") or {}).get("maxValue"), 1, 100)
+    if minutes.get("moderate") is not None and minutes.get("vigorous") is not None:
+        # Garmin and the health guidelines count a vigorous minute double.
+        put("intensity_min", day, minutes["moderate"] + 2 * minutes["vigorous"], 0, 2880)
+
+
+def _bedtime(item: dict) -> float | None:
+    """Falling asleep, in hours after midnight. Before midnight it is below zero."""
+    try:
+        # Garmin writes the time on the clock as if it were UTC.
+        asleep = datetime.fromtimestamp(item["sleepStartTimestampLocal"] / 1000, UTC)
+        midnight = datetime.fromisoformat(str(item["calendarDate"])[:10]).replace(tzinfo=UTC)
+    except (KeyError, TypeError, ValueError, OverflowError, OSError):
+        return None
+    return (asleep - midnight).total_seconds() / 3600
 
 
 def _items(store: Store, kind: str, key: str | None = None) -> Iterator[dict]:

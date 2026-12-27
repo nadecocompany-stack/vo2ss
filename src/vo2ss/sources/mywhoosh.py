@@ -116,6 +116,7 @@ def _fetch_wellness(store, session, since: date, today: date) -> Iterator[None]:
 def _only_used(day: dict) -> dict:
     """intervals.icu also holds mood and other notes. Those stay there."""
     names = ("id", "hrv", "restingHR", "sleepSecs", "sleepScore", "weight")
+    names += ("steps", "respiration", "vo2max")
     return {name: day.get(name) for name in names}
 
 

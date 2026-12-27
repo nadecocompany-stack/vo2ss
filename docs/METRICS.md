@@ -13,6 +13,11 @@ Run `vo2ss metrics`. Formulas and their sources are in [physiology.py](../src/vo
 | Fitness, fatigue, form | Average load over about 42 and 7 days. Form is fitness minus fatigue | Too low in the first 6 weeks |
 | Easy, moderate, hard | Time in three zones over 4 weeks of running, riding and swimming | Heart rate reacts late in short intervals |
 | At the same heart rate | Power or pace per month between 78% and 88% of threshold heart rate | Heat and tiredness also change it |
+| This period and the one before | Totals and averages of 4 weeks to a year, next to as many days before | Only with data from the whole earlier period |
+| Average pace, power, heart rate, cadence | Per workout, and over 4 weeks. A longer workout counts for more | Easy runs and hills make a pace slower |
+| Steps, floors, intensity minutes, energy | From the watch, per day. A vigorous minute counts double | Today and days without the watch are left out |
+| Sleep stages, bedtime, breathing, stress, Body Battery | From the watch | Guesses of the watch: look at weeks, not at one night |
+| Records | The longest, highest and most in all your data | Only as far back as your data goes |
 | Recovery | The last 7 days against the 60 days before. Outside half a standard deviation is low or high | Needs 21 days of data |
 
 ## Good to know
@@ -21,5 +26,8 @@ Run `vo2ss metrics`. Formulas and their sources are in [physiology.py](../src/vo
 - **An easy ride is not a test.** If your heart rate stayed under 88% of the maximum, the app says the
   estimate is probably too low, and uses heart rate for the load instead.
 - **Old workouts keep their own FTP.** A new value counts from the day you enter it.
+- **Football is no running pace.** A "run" that is slower than walking on average (5 km per hour) counts as
+  training, but not in the average pace, heart rate and cadence.
+- **Steps do not change the advice.** A run is also steps, so it would count twice.
 - **Copies count once,** so a ride from your watch and from MyWhoosh is not double load.
 - VO2max from the best 5 minutes was tested with 46 trained road cyclists. For others it is a rougher guess.

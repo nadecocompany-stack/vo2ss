@@ -10,6 +10,8 @@ const BODY = {
   resting_hr: ["Resting heart rate", "bpm", Math.round],
   average_hr: ["Average heart rate", "bpm", Math.round],
   highest_hr: ["Highest heart rate", "bpm", Math.round],
+  body_battery: ["Highest Body Battery", "", Math.round],
+  steps: ["Steps", "", (v) => Math.round(v).toLocaleString("en-GB")],
 };
 
 /** One value next to what is usual for this person. */
@@ -32,8 +34,8 @@ function measure([name, unit, show], found, day) {
   return h(
     "div",
     {},
-    h("dt", {}, name + when),
-    h("dd", {}, h("b", {}, String(show(value)), h("small", {}, unit)), mark, h("span", {}, low === undefined ? "Usual range after 3 weeks" : `${show(low)} to ${show(high)}`)),
+    h("dt", {}, (found.day === day && name === "Steps" ? "Steps so far" : name) + when),
+    h("dd", {}, h("b", {}, String(show(value)), h("small", {}, unit)), mark, h("span", {}, low === undefined ? "Usual range after 3 weeks" : `${show(low)} to ${show(high)}`), found.goal ? h("span", {}, `Goal ${show(found.goal)}`) : null),
   );
 }
 

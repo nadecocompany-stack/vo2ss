@@ -39,11 +39,11 @@ function madeUpGarmin(folder) {
     }
     if (path.includes("/files/activity/")) return new Response(readFileSync(join(folder, `garmin-${path.split("/").at(-1)}.zip`)));
     if (path.includes("/hrv/")) return json({ hrvSummaries: days.map(([day, d]) => ({ calendarDate: day, lastNightAvg: d.hrv })) });
-    if (path.includes("dailySleepSummaries")) return json(days.map(([day, d]) => ({ calendarDate: day, sleepTimeSeconds: d.sleep, sleepScores: { overall: { value: d.score } } })));
-    if (path.includes("dailysummaries")) return json({ data: days.map(([day, d]) => ({ calendarDate: day, heartRate: { restingValue: d.resting, maxValue: d.highest } })) });
+    if (path.includes("dailySleepSummaries")) return json(days.map(([day, d]) => ({ calendarDate: day, sleepTimeSeconds: d.sleep, sleepScores: { overall: { value: d.score } }, deepSleepSeconds: 5000 + (d.sleep % 900), remSleepSeconds: 6000, averageRespirationValue: 14, sleepStartTimestampLocal: Date.parse(day) + d.bed * 60_000 })));
+    if (path.includes("dailysummaries")) return json({ data: days.map(([day, d]) => ({ calendarDate: day, heartRate: { restingValue: d.resting, maxValue: d.highest }, movement: { steps: { value: d.steps, goal: 8000 }, floorsAscended: { value: d.steps % 13 } }, calories: { burnedActive: d.steps / 20 }, intensityMinutes: { moderate: d.steps % 20, vigorous: d.steps % 30 }, stress: { avgLevel: 20 + (d.steps % 17) }, bodyBattery: { maxValue: 70 + (d.steps % 25) } })) });
     if (path.includes("/weight/")) return json({ dailyWeightSummaries: days.map(([day, d]) => ({ summaryDate: day, latestWeight: { weight: d.grams } })) });
     if (path.includes("dailyHeartRate")) return json({ heartRateValues: Array.from({ length: 720 }, (_, n) => [n, health[url.searchParams.get("date")]?.average ?? null]) });
-    if (path.includes("/maxmet/")) return json([]);
+    if (path.includes("/maxmet/")) return json(days.filter(([, d]) => d.vo2max).map(([day, d]) => ({ generic: { calendarDate: day, vo2MaxPreciseValue: d.vo2max } })));
     if (path.includes("bodyBattery")) return json([]);
     return new Response("", { status: 404 });
   };

@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from .metrics import Metrics, pace
+from .progress import facts, finished
 from .report import DISTANCES
 
 HEAD = """# My training data, {start} to {end}
@@ -20,6 +21,10 @@ How to read it:
   hour is 100. "based_on" says what it was worked out from. "time" is only a guess from the length.
 - fitness and fatigue: averages of the load over 42 and 7 days. form is fitness minus fatigue.
 - easy, moderate, hard: minutes below, near and above the thresholds.
+- power_w counts hard parts for more. cadence is steps or turns of the pedals per minute.
+- intensity_min: active minutes from the watch, in which a vigorous minute counts double.
+- Sleep stages, stress and Body Battery are guesses of the watch. Trust long trends more than days.
+- The numbers of today are left out where the day still counts on, such as steps.
 - An empty place means that it was not measured."""
 
 NAMES = {
@@ -30,6 +35,16 @@ NAMES = {
     "average_hr": "average_hr",
     "highest_hr": "highest_hr",
     "weight_kg": "weight_kg",
+    "deep_h": "deep_sleep_h",
+    "rem_h": "rem_sleep_h",
+    "bedtime": "asleep_at",
+    "breathing": "breaths_per_min_at_night",
+    "stress": "stress_0_to_100",
+    "body_battery": "highest_body_battery",
+    "steps": "steps",
+    "floors": "floors",
+    "active_kcal": "active_kcal",
+    "intensity_min": "intensity_min",
 }
 
 
@@ -37,7 +52,7 @@ def as_markdown(m: Metrics, start: date, end: date) -> str:
     end = min(end, m.today)
     parts = [HEAD.format(start=start, end=end, today=m.today)]
     parts += [_about(m), _thresholds(m), _fitness(m, start, end), _workouts(m, start, end)]
-    parts += [_health(m, start, end), _bests(m)]
+    parts += [_health(m, start, end), _vo2max(m, start, end), _bests(m)]
     return "\n\n".join(part for part in parts if part) + "\n"
 
 
@@ -105,17 +120,15 @@ def _fitness(m: Metrics, start: date, end: date) -> str:
 
 
 def _workouts(m: Metrics, start: date, end: date) -> str:
-    names = ["day", "sport", "minutes", "km", "climb_m", "pace_per_km", "power_w", "average_hr"]
-    names += ["load", "based_on", "easy_min", "moderate_min", "hard_min"]
+    names = ["day", "sport", "minutes", "km", "climb_m", "pace_per_km", "km_per_h", "power_w"]
+    names += ["average_hr", "cadence", "load", "based_on", "easy_min", "moderate_min", "hard_min"]
     rows = []
     for w in m.workouts:
         if not start <= w.day <= end:
             continue
         load, basis = m.load(w)
-        speed = w.distance_m / w.seconds if w.sport == "run" and w.seconds else 0
-        zones = m.zones(w)
-        beats = w.summary.get("hr_seconds") or {}
-        total = sum(beats.values())
+        zones, known = m.zones(w), facts(w)
+        speed = known.get("speed", 0)
         rows.append(
             [
                 w.day,
@@ -123,9 +136,9 @@ def _workouts(m: Metrics, start: date, end: date) -> str:
                 round(w.seconds / 60),
                 round(w.distance_m / 1000, 1) or None,
                 round(w.ascent_m) or None,
-                pace(speed) if speed > 0.5 else None,
-                round(w.summary["power"]) if "power" in w.summary else None,
-                round(sum(float(b) * s for b, s in beats.items()) / total) if total else None,
+                pace(speed) if w.sport == "run" and speed > 0.5 else None,
+                round(speed * 3.6, 1) if w.sport == "ride" and speed else None,
+                *(round(known[k]) if k in known else None for k in ("power", "hr", "cadence")),
                 round(load),
                 basis,
                 *(round(zones[k] / 60) if zones else None for k in ("easy", "moderate", "hard")),
@@ -135,14 +148,31 @@ def _workouts(m: Metrics, start: date, end: date) -> str:
 
 
 def _health(m: Metrics, start: date, end: date) -> str:
-    used = [name for name in NAMES if any(start <= d <= end for d in m.health[name])]
+    series = {name: finished(m, name, start, end) for name in NAMES}
+    used = [name for name in NAMES if series[name]]
     rows, day = [], start
     while day <= end:
-        values = [m.health[name].get(day) for name in used]
+        values = [series[name].get(day) for name in used]
         if any(v is not None for v in values):
-            rows.append([day, *(v if v is None else round(v, 1) for v in values)])
+            rows.append([day, *(_show(name, v) for name, v in zip(used, values, strict=True))])
         day += timedelta(days=1)
-    return _table("Sleep and heart, per day", ["day", *(NAMES[n] for n in used)], rows)
+    return _table("Sleep, heart and movement, per day", ["day", *(NAMES[n] for n in used)], rows)
+
+
+def _show(name: str, value: float | None):
+    if value is None:
+        return None
+    if name == "bedtime":
+        minutes = round(value * 60) % 1440
+        return f"{minutes // 60:02d}:{minutes % 60:02d}"
+    return round(value, 1) if name.endswith("_h") or name == "weight_kg" else round(value)
+
+
+def _vo2max(m: Metrics, start: date, end: date) -> str:
+    rows = [[d, round(v, 1)] for d, v in sorted(m.health["vo2max_garmin"].items())]
+    return _table(
+        "VO2max from my watch", ["day", "vo2max"], [r for r in rows if start <= r[0] <= end]
+    )
 
 
 def _bests(m: Metrics) -> str:

@@ -364,7 +364,7 @@ def _today(args) -> int:
 
 def _metrics(args) -> int:
     with Store() as store:
-        data = report.build(store, weeks=args.weeks)
+        data = report.build(Metrics(store), weeks=args.weeks)
     print(json.dumps(data, default=str, indent=2) if args.json else report.as_text(data))
     return 0
 

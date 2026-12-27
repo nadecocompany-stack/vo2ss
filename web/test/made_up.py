@@ -50,6 +50,9 @@ health = {
         "score": 74 + n % 14,
         "average": 62 + n % 5,
         "grams": 72000 + n * 10,
+        "steps": 2100 if n == 0 else 6500 + n % 9 * 900,
+        "bed": n % 5 * 20 - 60,
+        "vo2max": round(52 - n / 40, 1) if n % 6 == 0 else None,
     }
     for n, day in enumerate(days)
 }

@@ -11,7 +11,7 @@ from itertools import accumulate
 
 from .physiology import hill_factor
 
-VERSION = 2  # Raise this when a calculation below changes.
+VERSION = 3  # Raise this when a calculation below changes.
 
 POWER_DURATIONS = (5, 60, 300, 1200, 3600)
 RUN_DISTANCES = (400, 800, 1000, 5000, 10000, 21097, 42195)
@@ -50,6 +50,9 @@ def summarize(sport: str, streams: dict[str, list]) -> dict:
         summary["best_power"] = _best_power(power, hr)
         summary["power_at_hr"] = _output_at_hr(smooth, hr)
 
+    if turns := _cadence(sport, series, streams):
+        summary["cadence"] = turns
+
     if sport == "run":
         distance = series.distance(streams)
         if distance:
@@ -67,6 +70,18 @@ def summarize(sport: str, streams: dict[str, list]) -> dict:
                 summary["best_run_flat"] = _best_run(flat, hr)
                 summary["speed_at_hr"] = _output_at_hr(smooth, hr)
     return summary
+
+
+def _cadence(sport: str, series: _Series, streams: dict[str, list]) -> float | None:
+    """Turns of the pedals or steps per minute, without the moments of standing still."""
+    if sport not in ("run", "ride"):
+        return None
+    values = _recorded(series.hold(streams.get("cadence"), 20, 250) or [])
+    if not values:
+        return None
+    mean = sum(values) / len(values)
+    # Watches count the steps of one leg. Nobody runs with 120 steps a minute or fewer.
+    return mean * 2 if sport == "run" and mean < 120 else mean
 
 
 class _Series:

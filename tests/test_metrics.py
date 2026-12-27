@@ -371,7 +371,7 @@ def test_report_as_text_and_json(private_folder, capsys):
         add(store, 1, power=250, hr=160)
         add(store, 2, sport="run", distance=steady(3.5, 1800), seconds=1800)
         garmin_health(store)
-        text = as_text(build(store, today=TODAY))
+        text = as_text(build(Metrics(store, TODAY)))
     for part in ("4:10 per km", "250 W (3.5 W/kg)", "Still building up", "HRV", "Run  1 km"):
         assert part in text
     capsys.readouterr()

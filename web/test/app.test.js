@@ -101,7 +101,8 @@ test("from the first start to a plan, with Garmin", async () => {
   await page.getByText("Connected. 48 new workouts").waitFor({ timeout: 40_000 });
   await press(page, "Go to Today");
   await page.getByText("Sleep score").waitFor();
-  assert.equal(await page.locator("dl.body > div").count(), 6);
+  assert.equal(await page.locator("dl.body > div").count(), 8);
+  assert.match(await page.locator("dl.body > div", { hasText: "Steps so far" }).innerText(), /2,100[^]*Goal 8,000/);
 
   await go(page, "Plan");
   await heading(page, "The weeks ahead");
@@ -128,6 +129,17 @@ test("from the first start to a plan, with Garmin", async () => {
   await go(page, "Progress");
   await page.getByRole("heading", { name: /Fitness and fatigue/ }).waitFor();
   assert.equal(await page.locator("dl.tiles dt", { hasText: "VO2max" }).count(), 1);
+  const row = (name) => page.locator("tr", { has: page.getByRole("cell", { name, exact: true }) }).first();
+  assert.match(await row("Workouts").innerText(), /48\s+–$/); // 84 days of data, so nothing to compare with
+  assert.match(await row("Average pace").innerText(), /\d:\d\d per km/);
+  await page.getByRole("heading", { name: /^VO2max/ }).waitFor();
+  await page.getByLabel("What to count").selectOption("Workouts");
+  await page.getByText("48 in 13 weeks").waitFor();
+  await press(page, "Body");
+  await page.getByText(/You reached your step goal on \d+ of 90 days/).waitFor();
+  assert.match(await row("Steps").innerText(), /[\d,]{5,}\s+–$/);
+  assert.match(await row("Asleep at").innerText(), /23:4\d/);
+  assert.equal(await page.locator(".chart svg").count(), 16);
   await press(page, "Export for an AI");
   const text = readFileSync(await shared(page, "Get the file"), "utf8");
   assert.match(text, /## Workouts/);

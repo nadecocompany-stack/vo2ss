@@ -14,6 +14,26 @@ export function ticks(low, high, many = 4) {
   return found;
 }
 
+/** On an axis there is no room for 12,000, so it says 12k there. */
+const short = (show, v) => (/^\d+,\d{3}$/.test(show(v)) ? `${Number((v / 1000).toFixed(1))}k` : String(show(v)));
+
+/** The bottom and top of a chart, with some space. Values that are all the same get space too. */
+export function room(low, high, zero = false) {
+  // Averages of equal values differ in the last digit. An axis cannot show that.
+  const size = Math.max(Math.abs(low), Math.abs(high)) || 1;
+  const spare = (high - low > size / 1e6 ? high - low : size) * 0.12;
+  return [zero ? Math.min(0, low) : low - spare, high + spare];
+}
+
+/** Marks for a pace axis: round paces, such as 5:00 and 5:30. Speeds in metres per second. */
+export function paceMarks(low, high, metres = 1000) {
+  const [fast, slow] = [metres / high, metres / Math.max(low, 0.1)];
+  const step = [5, 10, 15, 30, 60, 120, 300, 600, 1800].find((n) => (slow - fast) / n <= 4) ?? 3600;
+  const found = [];
+  for (let t = Math.ceil(fast / step) * step; t <= slow; t += step) found.push(metres / t);
+  return found;
+}
+
 function frame(label, height) {
   const svg = s("svg", { role: "img", "aria-label": label });
   const tip = h("div.tip", { hidden: true });
@@ -47,14 +67,14 @@ function follow(svg, tip, find) {
 
 /**
  * Lines over time. series: [{ name, colour, points: [[day, value]], dots }], one unit for all.
- * band: { low, high } is what is normal for this person.
+ * band: { low, high } is what is normal for this person. A gap is so many days without a line.
+ * dots: true shows only dots, and "too" a line with dots on it.
  */
-export function lines({ label, series, show = Math.round, unit = "", band, from, to, height = 200, zero = false }) {
+export function lines({ label, series, show = Math.round, unit = "", band, from, to, height = 200, zero = false, gap = 8, marks = (a, b) => ticks(a, b, 3) }) {
   const { svg, tip, chart, place } = frame(label, height);
   const all = series.flatMap((x) => x.points.map(([, v]) => v)).concat(band ? [band.low, band.high] : []);
   let [low, high] = [Math.min(...all), Math.max(...all)];
-  const spare = (high - low || Math.abs(high) || 1) * 0.12;
-  [low, high] = [zero ? Math.min(0, low) : low - spare, high + spare];
+  [low, high] = room(low, high, zero);
   const [first, end] = [days(from), Math.max(days(to), days(from) + 1)];
   fit(chart, (W) => {
     const X = (day) => L + ((days(day) - first) / (end - first)) * (W - L - R);
@@ -62,9 +82,9 @@ export function lines({ label, series, show = Math.round, unit = "", band, from,
     svg.setAttribute("viewBox", `0 0 ${W} ${height}`);
     const parts = [];
     if (band) parts.push(s("rect", { x: L, y: Y(band.high), width: W - L - R, height: Math.max(1, Y(band.low) - Y(band.high)), fill: "var(--vo-line)", opacity: 0.6 }));
-    for (const v of ticks(low, high, 3)) {
+    for (const v of marks(low, high)) {
       parts.push(s("path", { d: `M${L} ${Y(v)}H${W - R}`, stroke: "var(--vo-line)" }));
-      parts.push(s("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, String(show(v))));
+      parts.push(s("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, short(show, v)));
     }
     const wide = Math.max(2, Math.min(6, Math.floor(W / 110)));
     for (let i = 0; i < wide; i++) {
@@ -73,11 +93,11 @@ export function lines({ label, series, show = Math.round, unit = "", band, from,
     }
     for (const { points, colour, dots, dash } of series) {
       if (dots) for (const [day, v] of points) parts.push(s("rect", { x: X(day) - 1.5, y: Y(v) - 1.5, width: 3, height: 3, fill: colour }));
-      else {
-        // A gap of more than a week is a gap, not a line.
+      if (dots !== true) {
+        // A long time without a value is a gap, not a line.
         let before = null;
         const d = points.map(([day, v]) => {
-          const jump = before === null || days(day) - before > 8;
+          const jump = before === null || days(day) - before > gap;
           before = days(day);
           return `${jump ? "M" : "L"}${X(day).toFixed(1)} ${Y(v).toFixed(1)}`;
         });
@@ -103,7 +123,7 @@ export function lines({ label, series, show = Math.round, unit = "", band, from,
 }
 
 /** One bar for each week, built up from sports. rows: [{ week, parts: { run: 40 } }] */
-export function bars({ label, rows, show = Math.round, unit = "", height = 200 }) {
+export function bars({ label, rows, show = Math.round, unit = "", height = 200, whole = false }) {
   const { svg, tip, chart, place } = frame(label, height);
   const sum = (row) => Object.values(row.parts).reduce((a, b) => a + b, 0);
   const high = Math.max(...rows.map(sum), 1e-6) * 1.08;
@@ -113,9 +133,9 @@ export function bars({ label, rows, show = Math.round, unit = "", height = 200 }
     const Y = (v) => TOP + (1 - v / high) * (height - TOP - BOTTOM);
     svg.setAttribute("viewBox", `0 0 ${W} ${height}`);
     const parts = [];
-    for (const v of ticks(0, high, 3)) {
+    for (const v of ticks(0, high, 3).filter((v) => !whole || Number.isInteger(v))) {
       parts.push(s("path", { d: `M${L} ${Y(v)}H${W - R}`, stroke: "var(--vo-line)" }));
-      parts.push(s("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, String(show(v))));
+      parts.push(s("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, short(show, v)));
     }
     const each = Math.ceil(rows.length / Math.max(2, Math.floor(W / 100)));
     rows.forEach((row, i) => {
@@ -128,7 +148,7 @@ export function bars({ label, rows, show = Math.round, unit = "", height = 200 }
         parts.push(s("rect", { x, y: top, width: wide, height: Math.max(1, bottom - top - (done ? 2 : 0)), fill: colour(sport) }));
         done += v;
       }
-      if (i % each === 0) parts.push(s("text", { x: x + wide / 2, y: height - 4, "text-anchor": i ? "middle" : "start" }, shortDay(row.week)));
+      if (i % each === 0) parts.push(s("text", { x: x + wide / 2, y: height - 4, "text-anchor": x + wide / 2 < 24 ? "start" : "middle" }, shortDay(row.week)));
     });
     svg.replaceChildren(...parts);
     chart.find = (x) => {

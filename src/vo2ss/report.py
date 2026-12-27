@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from datetime import date
 
 from .metrics import FITNESS_DAYS, Estimate, Metrics, pace
+from .progress import compare
 from .recovery import recovery, unread_health
-from .store import Store
 
 DISTANCES = {21097: "half marathon", 42195: "marathon"}
 
 
-def build(store: Store, *, today: date | None = None, weeks: int = 8) -> dict:
-    m = Metrics(store, today)
+def build(m: Metrics, *, weeks: int = 8, days: int = 90) -> dict:
     fitness = m.fitness()
     return {
         "today": m.today,
@@ -36,7 +34,8 @@ def build(store: Store, *, today: date | None = None, weeks: int = 8) -> dict:
         "same_heart_rate": m.same_heart_rate(),
         "recovery": recovery(m.health, m.today),
         "load_based_on": _load_basis(m),
-        "unread_health": unread_health(store, m.health),
+        "unread_health": unread_health(m.store, m.health),
+        "period": compare(m, days),
     }
 
 
@@ -62,6 +61,7 @@ def as_text(r: dict) -> str:
         ("Thresholds", _thresholds(r)),
         ("Fitness", _fitness(r)),
         ("Weeks", _weeks(r)),
+        (f"Last {r['period']['days']} days (the {r['period']['days']} before)", _period(r)),
         ("Easy, moderate, hard (4 weeks)", _intensity(r)),
         ("Best efforts (90 days / ever)", _bests(r)),
         ("At the same heart rate", _same_hr(r)),
@@ -134,6 +134,29 @@ def _weeks(r: dict) -> list[str]:
         load = sum(s["load"] for s in week["sports"].values())
         lines.append(f"{week['week']:%d %b}  load {load:4.0f}   {'   '.join(parts) or '-'}")
     return lines
+
+
+def _period(r: dict) -> list[str]:
+    now, before = r["period"]["now"], r["period"]["before"]
+    rows = []
+
+    def put(name: str, value, old, show) -> None:
+        if value is not None:
+            rows.append(f"{name:<18} {show(value)}" + (f" ({show(old)})" if old else ""))
+
+    old = before["training"] or {}
+    put("Workouts", now["training"]["count"], old.get("count"), str)
+    for sport, total in sorted(now["training"]["sports"].items()):
+        was = old.get("sports", {}).get(sport, {})
+        put(f"{sport.capitalize()}, times", total["count"], was.get("count"), str)
+        if total["km"]:
+            put(f"{sport.capitalize()}, distance", total["km"], was.get("km"), "{:.0f} km".format)
+        if sport == "run":
+            put("Run, pace", total.get("speed"), was.get("speed"), lambda v: f"{pace(v)} per km")
+        put(f"{sport.capitalize()}, power", total.get("power"), was.get("power"), "{:.0f} W".format)
+    for key, name in (("steps", "Steps a day"), ("floors", "Floors a day")):
+        put(name, now["body"].get(key), before["body"].get(key), "{:.0f}".format)
+    return rows
 
 
 def _intensity(r: dict) -> list[str]:

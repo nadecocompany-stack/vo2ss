@@ -35,6 +35,7 @@ from .library import SPORTS
 from .metrics import Metrics
 from .plan import MOST_WEEKS, WEEKDAYS, NotReady, Planner, advice_for_today
 from .plan import as_json as plan_json
+from .progress import facts, finished, records, trends
 from .recovery import latest
 from .sources import garmin, local, mywhoosh
 from .sources.common import Result, SourceProblem
@@ -43,6 +44,7 @@ from .store import Store
 
 STEP_S = 1.5  # after this the screen gets a turn
 BODY = ("sleep_score", "sleep_h", "hrv", "resting_hr", "average_hr", "highest_hr")
+BODY += ("body_battery", "steps")
 # The rules name commands. In the web app these are places to go.
 COMMANDS = {
     ": vo2ss setup": " in Settings",
@@ -88,6 +90,8 @@ class WebApp:
         advice["reasons"] = [asdict(reason) for reason in advice["reasons"]]
         state = (m.told("feeling", m.today) or {}).get("state", "well")
         body = {name: latest(m.health[name], m.today) for name in BODY}
+        if body["steps"]:
+            body["steps"]["goal"] = m.health["steps_goal"].get(body["steps"]["day"])
         return {
             "advice": advice,
             "state": state,
@@ -114,12 +118,13 @@ class WebApp:
         m = self.metrics()
         days = int(between(7, 3650)(str(days)))
         first = m.today - timedelta(days=days - 1)
-        answer = report.build(self.store, today=m.today, weeks=max(4, -(-days // 7)))
+        answer = report.build(m, weeks=max(4, -(-days // 7)), days=days)
         answer["fitness"] = [d for d in answer["fitness"] if d["day"] >= first]
         answer["health"] = {
-            name: [[day, value] for day, value in sorted(series.items()) if first <= day <= m.today]
-            for name, series in m.health.items()
+            name: [[day, value] for day, value in sorted(finished(m, name, first, m.today).items())]
+            for name in m.health
         }
+        answer["trends"], answer["records"] = trends(m, first), records(m)
         recent = [w for w in m.workouts if w.day >= first]
         answer["workouts"] = [_workout(m, w) for w in reversed(recent)]
         answer["from"] = first
@@ -302,6 +307,8 @@ def _workout(m: Metrics, w) -> dict:
         "load": round(load),
         "basis": basis,
         "zones": m.zones(w),
+        "climb": round(w.ascent_m),
+        **facts(w),
     }
 
 

@@ -1,20 +1,63 @@
 // How it is going: fitness, volume, best efforts, sleep and heart. And everything as a file for an AI.
 
-import { bars, colour, legend, lines, share } from "./charts.js";
-import { SPORTS, addDays, button, capital, choice, clock, dialog, field, fullDay, giveFile, h, hours, isoDay, pace, section, shortDay } from "./ui.js";
+import { bars, colour, legend, lines, paceMarks, share } from "./charts.js";
+import { SPORTS, addDays, button, capital, choice, clock, count, dialog, field, fullDay, giveFile, h, hours, isoDay, pace, section, shortDay } from "./ui.js";
 
 const WORDS = { other: "Walk and other" };
 const PERIODS = { 28: "4 weeks", 91: "3 months", 182: "6 months", 365: "1 year" };
 const LENGTHS = { 5: "5 s", 30: "30 s", 60: "1 min", 300: "5 min", 1200: "20 min", 3600: "60 min" };
 const DISTANCES = { 400: "400 m", 800: "800 m", 1000: "1 km", 1609: "1 mile", 5000: "5 km", 10000: "10 km", 21097: "Half marathon", 42195: "Marathon" };
-const HEALTH = [
-  ["hrv", "Night HRV", " ms", Math.round, "hrv_ms"],
-  ["resting_hr", "Resting heart rate", " bpm", Math.round, "resting_hr"],
+const asleep = (value) => hours((value + 24) % 24);
+const round = (v) => Math.round(v).toLocaleString("en-GB");
+const EVERY_DAY = [
+  ["steps", "Steps", "", round],
+  ["floors", "Floors climbed", "", round],
+  ["intensity_min", "Intensity minutes", " min", round],
+  ["active_kcal", "Energy from moving", " kcal", round],
+];
+const SLEEP = [
   ["sleep_h", "Sleep", " h", hours, "sleep_h"],
-  ["sleep_score", "Sleep score", "", Math.round],
-  ["average_hr", "Average heart rate of the day", " bpm", Math.round],
+  ["sleep_score", "Sleep score", "", round],
+  ["deep_h", "Deep sleep", " h", hours],
+  ["rem_h", "REM sleep", " h", hours],
+  ["bedtime", "Asleep at", "", asleep],
+  ["breathing", "Breaths per minute at night", "", round],
+];
+const HEART = [
+  ["hrv", "Night HRV", " ms", round, "hrv_ms"],
+  ["resting_hr", "Resting heart rate", " bpm", round, "resting_hr"],
+  ["average_hr", "Average heart rate of the day", " bpm", round],
+  ["stress", "Stress, 0 to 100", "", round],
+  ["body_battery", "Highest Body Battery", "", round],
   ["weight_kg", "Weight", " kg", (v) => v.toFixed(1)],
 ];
+const RARE = { weight_kg: 35, vo2max_garmin: 60 }; // days between two values that still make a line
+
+const km = (v) => (v < 100 ? v.toFixed(1) : round(v));
+const PER_WEEK = {
+  hours: ["Hours", hours, " h"],
+  count: ["Workouts", Math.round, ""],
+  km: ["Distance", km, " km"],
+  load: ["Load", Math.round, ""],
+  ascent_m: ["Climbing", round, " m"],
+};
+const swimPace = (v) => clock(100 / v);
+/** What to say about the averages of a sport: name, how to show it, unit. */
+const AVERAGES = {
+  run: { speed: ["Average pace", pace, " per km"], hr: ["Average heart rate", round, " bpm"], cadence: ["Steps per minute", round, ""], power: ["Average power", round, " W"] },
+  ride: { power: ["Average power", round, " W"], speed: ["Average speed", (v) => (v * 3.6).toFixed(1), " km/h"], hr: ["Average heart rate", round, " bpm"], cadence: ["Turns per minute", round, ""] },
+  swim: { speed: ["Average pace", swimPace, " per 100 m"], hr: ["Average heart rate", round, " bpm"] },
+};
+const RECORDS = {
+  longest_run_km: ["Longest run", (v) => `${km(v)} km`],
+  longest_ride_km: ["Longest ride", (v) => `${km(v)} km`],
+  longest_swim_km: ["Longest swim", (v) => `${km(v)} km`],
+  longest_h: ["Longest workout", (v) => `${hours(v)} h`],
+  most_climbing_m: ["Most climbing", (v) => `${round(v)} m`],
+  biggest_week_h: ["Biggest week", (v) => `${hours(v)} h`],
+  weeks_in_a_row: ["Weeks in a row with training", round],
+  most_steps: ["Most steps in a day", round],
+};
 
 /** One VO2max: from the watch, else the best estimate from a hard effort, else the highest of the rest. */
 export const oneVo2max = (all) =>
@@ -40,14 +83,72 @@ function table(heads, rows) {
   return h("div.scroll", { tabindex: 0 }, h("table", {}, h("thead", {}, h("tr", {}, heads.map(([words, num]) => h("th", { scope: "col", class: num ? "num" : null }, words)))), h("tbody", {}, rows.map((row) => h("tr", {}, row.map((value, i) => h("td", { class: heads[i][1] ? "num" : null }, value ?? "")))))));
 }
 
+const tempo = (w) => {
+  if (w.sport === "ride") return w.power ? `${round(w.power)} W` : w.speed ? `${(w.speed * 3.6).toFixed(1)} km/h` : "–";
+  return w.speed > 0.3 ? (w.sport === "swim" ? `${swimPace(w.speed)} /100 m` : `${pace(w.speed)} /km`) : "–";
+};
+
 function workouts(list) {
   const root = h("div");
   const some = (many) => {
-    const rows = list.slice(0, many).map((w) => [shortDay(w.day), SPORTS[w.sport] ?? w.sport, String(w.minutes), w.km ? w.km.toFixed(1) : "–", String(w.load)]);
-    root.replaceChildren(table([["Day"], ["Sport"], ["Min", true], ["Km", true], ["Load", true]], rows), many < list.length ? h("div.actions", {}, button("Show all", () => some(list.length))) : "");
+    const rows = list.slice(0, many).map((w) => [shortDay(w.day), SPORTS[w.sport] ?? w.sport, String(w.minutes), w.km ? w.km.toFixed(1) : "–", tempo(w), w.hr ? round(w.hr) : "–", String(w.load)]);
+    root.replaceChildren(table([["Day"], ["Sport"], ["Min", true], ["Km", true], ["Pace or power", true], ["Heart rate", true], ["Load", true]], rows), many < list.length ? h("div.actions", {}, button("Show all", () => some(list.length))) : "");
   };
   some(12);
   return root;
+}
+
+/** This period next to the one before it. rows: [name, now, before, show, unit] */
+function versus(title, rows) {
+  const known = rows.filter(([, now]) => now !== undefined && now !== null);
+  if (!known.length) return null;
+  const words = (v, show, unit) => (v === undefined || v === null ? "–" : `${show(v)}${unit}`);
+  return table([[title], ["Now", true], ["Before", true]], known.map(([name, now, before, show, unit = ""]) => [name, words(now, show, unit), words(before, show, unit)]));
+}
+
+function trainingVersus({ now, before }) {
+  const [a, b] = [now.training, before.training ?? undefined];
+  const parts = [
+    versus("Everything", [
+      ["Workouts", a.count, b?.count, round],
+      ["Days with training", a.days, b?.days, round],
+      ["Time", a.hours, b?.hours, hours, " h"],
+      ["Load", a.load, b?.load, round],
+      ["Climbing", a.ascent_m || null, b?.ascent_m, round, " m"],
+    ]),
+  ];
+  for (const sport of Object.keys(SPORTS)) {
+    const [x, y] = [a.sports[sport], b?.sports[sport]];
+    if (!x && !y) continue;
+    const averages = Object.entries(AVERAGES[sport] ?? {}).map(([key, [name, show, unit]]) => [name, x?.[key] ?? (y?.[key] ? null : undefined), y?.[key], show, unit]);
+    parts.push(
+      versus(SPORTS[sport], [
+        ["Workouts", x?.count ?? 0, b && (y?.count ?? 0), round],
+        ["Time", x?.hours ?? 0, b && (y?.hours ?? 0), hours, " h"],
+        ["Distance", x?.km || null, y?.km || null, km, " km"],
+        ["Longest", x?.longest_km || null, y?.longest_km || null, km, " km"],
+        ...averages,
+      ]),
+    );
+  }
+  return parts.filter(Boolean);
+}
+
+function bodyVersus({ now, before }) {
+  const rows = (kinds) => kinds.map(([key, name, unit, show]) => [name, now.body[key], before.body[key], show, unit]);
+  return [versus("Per day", rows(EVERY_DAY)), versus("Per night", rows(SLEEP)), versus("Heart and recovery", rows(HEART))].filter(Boolean);
+}
+
+/** Every workout as a dot, with the average of four weeks as a line. */
+function trendCharts(sport, found, data) {
+  return Object.entries(AVERAGES[sport])
+    .filter(([key]) => found[key])
+    .map(([key, [name, show, unit]]) => {
+      const metres = sport === "swim" ? 100 : 1000;
+      const marks = key === "speed" && sport !== "ride" ? (a, b) => paceMarks(a, b, metres) : undefined;
+      const { points, average } = found[key];
+      return h("div", {}, h("h3.label", {}, name), lines({ label: `${name} of every ${sport}, with the average of 4 weeks`, from: data.from, to: data.today, show, unit, marks, gap: 28, height: 150, series: [{ name: "4 weeks", colour: "var(--vo-ink)", points: average }, { name: "That day", colour: "var(--vo-ink-3)", points, dots: true }] }));
+    });
 }
 
 function bests({ power_w: power, run_s: run }) {
@@ -93,21 +194,54 @@ function takeAlong(ask, from, to) {
 function healthChart([name, words, unit, show, normal], data) {
   const points = data.health[name];
   if (points.length < 2) return null;
+  const rare = RARE[name];
   const known = normal && data.recovery[normal];
   const band = known?.normal_from !== undefined ? { low: known.normal_from, high: known.normal_to } : null;
   const week = points.map(([day], i) => {
     const near = points.slice(Math.max(0, i - 6), i + 1).filter(([d]) => d > addDays(day, -7));
     return [day, near.reduce((sum, [, v]) => sum + v, 0) / near.length];
   });
+  const series = rare
+    ? [{ name: "", colour: "var(--vo-ink)", points, dots: "too" }]
+    : [{ name: "7 days", colour: "var(--vo-ink)", points: week }, { name: "That day", colour: "var(--vo-ink-3)", points, dots: true }];
   return h(
     "div",
     {},
     h("h3.label", {}, words),
-    lines({ label: `${words} per day, with the average of 7 days`, from: data.from, to: data.today, unit, show, band, height: 150, series: [{ name: "7 days", colour: "var(--vo-ink)", points: week }, { name: "That day", colour: "var(--vo-ink-3)", points, dots: true }] }),
+    lines({ label: rare ? words : `${words} per day, with the average of 7 days`, from: data.from, to: data.today, unit, show, band, gap: rare, height: 150, series }),
   );
 }
 
-let period = "91"; // stays while the app is open
+/** Bars per week, with a choice of what to count. */
+function perWeek(weeks) {
+  const root = h("div");
+  const draw = () => {
+    const [name, show, unit] = PER_WEEK[counted];
+    const rows = weeks.map(({ week, sports }) => {
+      const parts = {};
+      for (const [sport, t] of Object.entries(sports)) {
+        const group = sport === "walk" ? "other" : sport; // both are grey, so together
+        parts[group] = (parts[group] ?? 0) + t[counted];
+      }
+      return { week, parts };
+    });
+    const used = Object.keys(SPORTS).filter((sport) => rows.some((w) => w.parts[sport]));
+    const total = rows.reduce((sum, w) => sum + Object.values(w.parts).reduce((a, b) => a + b, 0), 0);
+    root.replaceChildren(
+      h("p.label", {}, `${show(total)}${unit} in ${weeks.length} weeks`),
+      total ? bars({ label: `${name} per week, by sport`, rows, show, unit, whole: counted === "count" }) : h("p.soft", {}, "Nothing in this period."),
+      used.length ? legend(used.map((sport) => [WORDS[sport] ?? SPORTS[sport], colour(sport)])) : "",
+    );
+  };
+  draw();
+  const pick = h("select.sport", { "aria-label": "What to count", onchange: (e) => ((counted = e.target.value), draw()) }, Object.entries(PER_WEEK).map(([key, [name]]) => h("option", { value: key, selected: key === counted }, name)));
+  return [h("div.pick", {}, pick), root];
+}
+
+// These stay while the app is open.
+let period = "91";
+let view = "training";
+let counted = "hours";
 
 export async function progress({ ask }) {
   const root = h("div");
@@ -119,30 +253,24 @@ export async function progress({ ask }) {
       root.replaceChildren(h("div.top", {}, top[1], h("p.what.soft", {}, "Nothing to show yet. Connect your watch or add files first."), h("div.actions", {}, h("a.btn.main", { href: "#settings" }, "Get your data in"))));
       return;
     }
-    const weeks = data.weeks.map(({ week, sports }) => {
-      const parts = {};
-      for (const [sport, t] of Object.entries(sports)) {
-        const name = sport === "walk" ? "other" : sport; // both are grey, so together
-        parts[name] = (parts[name] ?? 0) + t.hours;
-      }
-      return { week, parts };
-    });
-    const used = Object.keys(SPORTS).filter((sport) => weeks.some((w) => w.parts[sport]));
-    const total = weeks.reduce((sum, w) => sum + Object.values(w.parts).reduce((a, b) => a + b, 0), 0);
     const now = data.fitness.at(-1);
     const same = data.same_heart_rate;
     const trend = [["speed_ms", (v) => `${pace(v)} per km`], ["power_w", (v) => `${Math.round(v)} W`]].flatMap(([key, show]) => {
       const months = Object.entries(same[key] ?? {});
       return months.length > 1 ? [[key, months.slice(-6), show]] : [];
     });
-    const health = HEALTH.map((kind) => healthChart(kind, data)).filter(Boolean);
+    const charts = (kinds) => kinds.map((kind) => healthChart(kind, data)).filter(Boolean);
+    const words = PERIODS[period];
+    const against = (parts, note) => (parts.length ? section(`These ${words.replace(/^1 year$/, "12 months")}`, `Next to the ${words.replace(/^1 year$/, "12 months")} before`, h("div.columns", {}, parts), note ? h("p.note", {}, note) : null) : "");
+    const goal = data.period.steps_goal;
+    const uneven = data.period.now.training.not_steady;
     const bestTables = bests(data.bests);
 
-    root.replaceChildren(
-      h("div.top", {}, top),
-      h("div.actions", {}, choice("Period", PERIODS, period, (value) => ((period = value), draw())), button("Export for an AI", () => takeAlong(ask, data.from, data.today))),
+    const training = () => [
       ...data.news.map((text) => h("p.line", {}, text)),
-      ...(data.activities ? [section("Where you stand", null, tiles(data))] : []),
+      data.activities ? against(trainingVersus(data.period), [uneven ? `${count(uneven, "run was", "runs were")} slower than walking on average, such as football. That counts as training, but not in your averages.` : "", data.period.before.training ? "" : `The app has no workouts from the whole period before, so it cannot compare. For that it needs your data from ${fullDay(data.period.before_from)}.`].filter(Boolean).join(" ")) : h("p.soft", {}, "No workouts yet."),
+      data.activities ? section("Where you stand", null, tiles(data)) : "",
+      data.health.vo2max_garmin.length > 1 ? section("VO2max", "From your watch", healthChart(["vo2max_garmin", "Most people see this change over months, not days", "", (v) => v.toFixed(1)], data)) : "",
       now && data.fitness.length > 1
         ? section(
             "Fitness and fatigue",
@@ -153,18 +281,31 @@ export async function progress({ ask }) {
             h("p.note", {}, "Load says how much a workout asked. One hour at your threshold is 100."),
           )
         : "",
-      data.activities
-        ? section("Hours per week", `${hours(total)} h in ${weeks.length} weeks`, total ? bars({ label: "Hours of training per week, by sport", rows: weeks, show: hours, unit: " h" }) : h("p.soft", {}, "No training in this period."), used.length ? legend(used.map((sport) => [WORDS[sport] ?? SPORTS[sport], colour(sport)])) : null)
-        : "",
-      data.intensity.hours ? section("Easy and hard", "Last 4 weeks", share(data.intensity.shares), h("p.note", {}, "Most people get fitter with most of their time easy. The app aims for at least 70%.")) : "",
+      data.activities ? section("Per week", null, perWeek(data.weeks)) : "",
+      ...Object.entries(data.trends).map(([sport, found]) => section(`${{ run: "Running", ride: "Riding", swim: "Swimming" }[sport]}`, "Each dot is a workout, the line is 4 weeks", h("div.columns", {}, trendCharts(sport, found, data)), sport === "run" ? h("p.note", {}, "Higher is faster. Easy runs and hills make the average slower, so slower is not always worse.") : null)),
       trend.length
         ? section("At the same heart rate", `${Math.round(same.from_bpm)} to ${Math.round(same.to_bpm)} bpm`, h("p.soft", {}, "Faster or stronger at the same heart rate means that you got fitter."), trend.map(([key, months, show]) => table([["Month"], [key === "speed_ms" ? "Pace" : "Power", true]], months.map(([month, value]) => [new Date(`${month}-15T12:00`).toLocaleDateString("en-GB", { month: "long", year: "numeric" }), show(value)]))))
         : "",
-      health.length ? section("Sleep and heart", "The band is normal for you", h("div.columns", {}, health)) : "",
+      data.intensity.hours ? section("Easy and hard", "Last 4 weeks", share(data.intensity.shares), h("p.note", {}, "Most people get fitter with most of their time easy. The app aims for at least 70%.")) : "",
       bestTables.length ? section("Best efforts", null, h("div.columns", {}, bestTables)) : "",
-      data.workouts.length
-        ? section("Workouts", String(data.workouts.length), workouts(data.workouts))
-        : "",
+      data.records.length ? section("Records", "In all your data", table([["What"], ["Most", true], ["Day", true]], data.records.map(({ what, value, day }) => [RECORDS[what][0], RECORDS[what][1](value), `${{ biggest_week_h: "week of ", weeks_in_a_row: "from " }[what] ?? ""}${fullDay(day)}`]))) : "",
+      data.workouts.length ? section("Workouts", String(data.workouts.length), workouts(data.workouts)) : "",
+    ];
+    const body = () => {
+      const parts = [["Every day", null, EVERY_DAY], ["Sleep", null, SLEEP], ["Heart and recovery", "The band is normal for you", HEART]].map(([title, note, kinds]) => [title, note, charts(kinds)]);
+      if (!parts.some(([, , list]) => list.length)) return [h("p.soft", {}, "Sleep, steps and heart rate appear here once your watch is connected.")];
+      return [
+        against(bodyVersus(data.period), goal.of ? `You reached your step goal on ${goal.reached} of ${goal.of} days. Today does not count yet in what is still going up.` : null),
+        ...parts.filter(([, , list]) => list.length).map(([title, note, list]) => section(title, note, h("div.columns", {}, list))),
+        h("p.note", {}, "Each dot is a day, the line is the average of 7 days. In intensity minutes a vigorous minute counts double. Sleep stages, stress and Body Battery are guesses of your watch, so look at weeks and not at one night."),
+      ];
+    };
+
+    root.replaceChildren(
+      h("div.top", {}, top),
+      h("div.actions", {}, choice("Period", PERIODS, period, (value) => ((period = value), draw())), button("Export for an AI", () => takeAlong(ask, data.from, data.today))),
+      h("div.actions", {}, choice("What to show", { training: "Training", body: "Body" }, view, (value) => ((view = value), draw()))),
+      ...(view === "body" ? body() : training()),
     );
   }
   await draw();

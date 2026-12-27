@@ -26,7 +26,7 @@ Then open http://localhost:8080. The first build downloads Pyodide, and checks t
 
 ## Test it
 
-The test starts the built app and your server code with a made-up Garmin, and walks through every page.
+The page tests start the built app and your server code with a made-up Garmin, and walks through every page.
 
 ```bash
 cd web && npm ci && npx playwright install webkit && npm test
@@ -37,5 +37,5 @@ cd web && npm ci && npx playwright install webkit && npm test
 ## Put it online
 
 `.github/workflows/web-app.yml` puts it on GitHub Pages when you start it, under
-Actions. Somebody with another address
-must also set `APP_ORIGIN` in [`server/wrangler.jsonc`](../server/wrangler.jsonc).
+Actions. Somebody with another address must also set `APP_ORIGIN` in
+[`server/wrangler.jsonc`](../server/wrangler.jsonc).
