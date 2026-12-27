@@ -274,6 +274,23 @@ def test_tired_people_get_an_easier_week(runner):
     assert week.phase == "recovery" and "fatigue" in week.why
 
 
+@pytest.mark.parametrize("weeks", range(6, 14))
+def test_the_same_week_over_and_over_is_not_tiring(store, weeks):
+    """Fitness starts at zero and fills up slowly, so this used to look like too much."""
+    details = {"sports": ["run"], "time": dict.fromkeys(WEEKDAYS, 60)}
+    store.set_profile(on=ago(120), threshold_pace=280, safety=HEALTHY, **details)
+    monday = TODAY - timedelta(days=TODAY.weekday())
+    for week in range(1, weeks + 1):
+        for day, seconds in ((1, 2400), (3, 2400), (6, 6600)):
+            train(
+                store,
+                monday - timedelta(weeks=week) + timedelta(days=day),
+                "run",
+                ((seconds, 0.75),),
+            )
+    assert Planner(Metrics(store, today=TODAY))._tired() is None
+
+
 def test_low_hrv_gives_an_easier_week(runner):
     low_from = date(2026, 11, 23)
     for month in ("2026-09", "2026-10", "2026-11"):

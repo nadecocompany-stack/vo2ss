@@ -58,12 +58,12 @@ NAMES = {
 }
 
 ILL = (
-    "You are ill. Rest until the symptoms are gone. See a doctor if you have chest pain, trouble"
-    " breathing or a fever that stays"
+    "You are ill. Rest until the symptoms are gone. See a doctor if you have chest pain, a racing"
+    " or skipping heart, trouble breathing or a fever that stays"
 )
 STOP_IF = (
-    "Stop if you get chest pain, feel faint or get unusually out of breath, and see a doctor"
-    " before you train again."
+    "Stop if you get chest pain, feel faint, get unusually out of breath or your heart races or"
+    " skips, and see a doctor before you train again."
 )
 
 
@@ -81,17 +81,20 @@ class Evidence:
 JUDGEMENT = Evidence("judgement", "Normal coaching practice, not a proven limit")
 HRV = Evidence(
     "moderate",
-    "A meta-analysis: training by HRV did about as well as a fixed plan, maybe slightly better",
+    "8 small studies: training by HRV did at least as well as a fixed plan. They mostly measured"
+    " in the morning, and your watch at night",
     "https://doi.org/10.3390/ijerph181910299",
 )
 RUN_SPIKE = Evidence(
-    "moderate",
-    "5,205 runners: a run over 10% longer than the longest of 30 days came with more injuries",
+    "weak",
+    "5,205 runners: a run over 10% longer than the longest of 30 days came with more injuries."
+    " One study, and a link is not proof",
     "https://doi.org/10.1136/bjsports-2024-109380",
 )
 MIX = Evidence(
     "moderate",
-    "13 studies: no mix was best for everybody. Endurance athletes do most of it easy",
+    "13 studies: no mix of easy and hard was clearly best. Most athletes train mostly easy. The"
+    " limit of 70% is ours",
     "https://doi.org/10.1007/s40279-024-02149-3",
 )
 ILLNESS = Evidence(
@@ -102,7 +105,7 @@ ILLNESS = Evidence(
 )
 SLEEP = Evidence(
     "moderate",
-    "69 studies: about 8% worse on average after too little sleep, with large differences",
+    "69 studies: after one short night, endurance was about 3% worse. A quarter less is our choice",
     "https://doi.org/10.1007/s40279-022-01706-y",
 )
 SAFETY = Evidence("judgement", "Based on the idea of the ACSM screening model")
@@ -279,7 +282,7 @@ class Advisor:
         hard_days = sorted({self._days_ago(w.day) for w in self._recent(7) if self.is_hard(w)})
         hard_days = [n for n in hard_days if n > 0]
         if 1 in hard_days:
-            text = "Yesterday was hard. Leave 48 hours between hard sessions"
+            text = "Yesterday was hard. Leave a day between hard sessions"
             self._limit(EASY, text, JUDGEMENT)
         most = HARD_PER_WEEK[self.level]
         if len(hard_days) >= most:
@@ -436,7 +439,7 @@ class Advisor:
         if speed and speed.usable:
             return speed.value
         usual = [w.distance_m / w.seconds for w in self._recent(60, "run") if w.distance_m]
-        return median(usual) / 0.77 if usual else None  # normal runs are easy runs
+        return median(usual) / 0.75 if usual else None  # normal runs are easy runs
 
     def _build(self, sport: str, kind: str, minutes: float) -> Session | None:
         """The session, made shorter until it stays under the running limit."""

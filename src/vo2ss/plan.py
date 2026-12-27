@@ -39,7 +39,7 @@ from .advice import (
     endurance_sports,
 )
 from .library import EASY, HARD, LEVEL, MODERATE, Session
-from .metrics import Metrics
+from .metrics import FATIGUE_DAYS, FITNESS_DAYS, Metrics
 from .recovery import recovery
 from .store import Store
 from .target import (
@@ -399,11 +399,17 @@ class Planner:
             return "Your HRV was low last week, so this is an easier week"
         curve = [f for f in self.m.fitness() if f["day"] <= before]
         # Fitness needs six weeks before it means something.
-        if len(curve) >= 42 and curve[-1]["fatigue"] > TIRED * curve[-1]["fitness"]:
-            last = curve[-1]
+        if len(curve) < 42:
+            return None
+        last, days = curve[-1], len(curve)
+        # Both averages start at zero and fitness fills up slower. Without this correction, the same
+        # week over and over looks like too much for the first months.
+        fitness = last["fitness"] / (1 - (1 - 1 / FITNESS_DAYS) ** days)
+        fatigue = last["fatigue"] / (1 - (1 - 1 / FATIGUE_DAYS) ** days)
+        if fatigue > TIRED * fitness:
             return (
-                f"Your fatigue ({last['fatigue']:.0f}) is high against your fitness"
-                f" ({last['fitness']:.0f}), so this is an easier week"
+                f"Your fatigue ({fatigue:.0f}) is high against your fitness"
+                f" ({fitness:.0f}), so this is an easier week"
             )
         return None
 

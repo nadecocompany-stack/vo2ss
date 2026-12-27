@@ -30,4 +30,7 @@ Run `vo2ss metrics`. Formulas and their sources are in [physiology.py](../src/vo
   training, but not in the average pace, heart rate and cadence.
 - **Steps do not change the advice.** A run is also steps, so it would count twice.
 - **Copies count once,** so a ride from your watch and from MyWhoosh is not double load.
-- VO2max from the best 5 minutes was tested with 46 trained road cyclists. For others it is a rougher guess.
+- **VO2max from the best 5 minutes is rough.** It was made with 46 road cyclists and read about 7 points too low in 49
+  others.
+- **Easy running ends at 82% of the threshold speed,** 76% of FTP or 89% of the threshold heart rate. These are averages.
+- What we checked for every number is in [research/numbers.md](research/numbers.md).

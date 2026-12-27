@@ -40,13 +40,14 @@ example when your HRV is low or you are ill.
 | After 10 days or more without training, a week of easy sessions | Judgement |
 
 The long session gets the day with the most time that fits. It grows towards 90 minutes of running, 3 hours of riding or 1 hour
-of swimming. Before a long race that is half as much again: 135 minutes, 4.5 hours or 1.5 hours.
+of swimming. Before a long race that is half as much again: 135 minutes, 4 hours or 1.5 hours.
 
 ## Before and after a race
 
 - Training gets shorter in the last 7, 10 or 14 days, depending on the distance. It goes down from 65% to 35% of
   normal, and the hard sessions stay. In 14 studies, 41 to 60% less training for up to 21 days worked best, with
-  the same intensity and the same number of sessions [4]. **Strong** for easing off, judgement for our exact days.
+  the same intensity and the same number of sessions [4], but the studies are small and the amounts did not clearly differ.
+  **Moderate** for easing off, judgement for our exact days.
 - The two days before a race are easy or free.
 - After it come 7 easy days, or 14 after the longest races, such as a marathon.
 - A small race (`--training`) counts as a hard day, with 2 easy days after it. There is no easing off.
@@ -62,7 +63,7 @@ vo2ss goal 5 25:00 --weeks 10
 web app has it on the Plan page. You get:
 
 - **Is it possible?** Realistic, ambitious or too soon. If it is too soon: a realistic time for that day, and
-  about when your own goal could be possible.
+  about when your own goal could be possible. If it is more than 10% away, the app gives no date.
 - **How often:** training days, runs, hard days, hours, kilometres and the longest run.
 - **How:** each kind of session until that day, with today's pace or heart rate if the app knows it.
 - **On the way:** 5 km tests, with the time that would be on schedule.
@@ -70,7 +71,7 @@ web app has it on the Plan page. You get:
 | Rule | Based on |
 |---|---|
 | Your level is your best hard run of 5 km or more in 90 days. Without one, it is a guess from your best runs or your best 1 km, and the app says so | Judgement, with the formula of Daniels and Gilbert |
-| Up to 3% faster per 6 weeks is realistic, up to 5% is ambitious. After 12 weeks it counts for half | Judgement, from studies with 0 to 7% [5] |
+| Up to 3% faster per 6 weeks is realistic, up to 5% is ambitious. After 12 weeks it counts for half, and it stops at 10% and 15% in total | Judgement: we found no study of a year [5] |
 | Those weeks count from the day of that run, so a goal does not fail because you did not test | Judgement |
 | The goal day is the day with the most time in the last week. A race over the same distance takes its place | Judgement |
 | A 5 km test comes in the first two weeks if possible, and then after every five weeks. Not in the last two weeks | Judgement |
@@ -90,7 +91,7 @@ pace of today. The goal pace is only for the goal day. The research behind it is
 
 ## Sources
 
-Read as abstracts, except [2].
+How well each one was read, and what other studies say, is in [research/plan.md](research/plan.md).
 
 1. [Deloading, expert consensus, 2023](https://doi.org/10.1186/s40798-023-00633-0). About strength and physique
    sports. We found nothing as clear for endurance.

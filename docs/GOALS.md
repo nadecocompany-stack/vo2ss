@@ -75,6 +75,8 @@ towards a goal time. Proposed labels, all **judgement**:
 - 3 to 5%: **ambitious**
 - More: **too soon**. The app then shows the nearest realistic time for that date, and a date for the goal
 - After 12 weeks these numbers are halved. The studies are not longer than that, and gains get smaller
+- In total never more than 10% realistic or 15% ambitious. Without this limit the sum went to 15 and 24% in a year, and no
+  study supports that. See [research/plan.md](research/plan.md)
 
 The safety rules stay stronger than the goal. A run may still not be over 110% of the longest in 30 days.
 
@@ -116,7 +118,7 @@ What the plan needs for this:
 
 | Finding | Rule | Grade |
 |---|---|---|
-| 53 trials: intervals of 2 minutes or more, at least 15 minutes of work, for 4 to 12 weeks worked best [16] | Give sets of 15 to 20 minutes of work in total | Strong |
+| 53 trials: intervals of 2 minutes or more, at least 15 minutes of work, for 4 to 12 weeks worked best [16] | Give sets of 15 to 20 minutes of work in total | Moderate: for athletes, 15 minutes was not clearly better than less |
 | 4 × 4 minutes, 3 times a week for 8 weeks: +7.2%. Easy or threshold work with the same total did less [17] | 4 × 4 min at 90 to 95% of maximum heart rate becomes a session | Moderate |
 | Cyclists, 10 weeks: 30 s hard and 15 s easy gave +8.7%, long intervals +2.6% [18] | Offer both, and let the person choose | Weak, 16 people |
 | 78 people: who did not improve on 1 to 3 hours a week did improve with 2 hours more [19] | No progress and well recovered? Add easy time first | Moderate |

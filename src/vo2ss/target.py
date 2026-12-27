@@ -23,6 +23,8 @@ SHORTEST_KM, LONGEST_KM = 3, 42.2
 BLOCK_WEEKS, REALISTIC, AMBITIOUS = 6, 0.03, 0.05
 # After this it goes half as fast. Judgement: the studies are not longer, and gains get smaller.
 FULL_SPEED_WEEKS = 12
+# And here it stops. Judgement: we found no study that followed runners towards a time for longer.
+MOST_FASTER = {REALISTIC: 0.10, AMBITIOUS: 0.15}
 TEST_EVERY_DAYS = 35
 RUNS_PER_WEEK = 3  # fewer is little for a faster time. Judgement
 # The parts of VO2max that belong to each kind of running, as in the tables of Daniels.
@@ -30,13 +32,14 @@ EASY_SHARE, THRESHOLD_SHARE, INTERVAL_SHARE = (0.65, 0.74), 0.88, 0.975
 
 GAIN = Evidence(
     "judgement",
-    "In four small studies, 4 to 6 weeks of training gave 0 to 7% on 5 km. The limits are ours",
-    "https://doi.org/10.1519/JSC.0000000000004452",
+    "Short studies of recreational runners found gains from nothing to over 10% on 5 or 10 km. In"
+    " one, 12 weeks gave 3 to 6% on 10 km. The limits are ours",
+    "https://doi.org/10.1249/MSS.0000000000002968",
 )
 RACE_TIMES = Evidence(
     "moderate",
-    "2,303 runners: one race predicts another well up to a half marathon, but a marathon often"
-    " takes longer",
+    "2,303 runners: one race predicts another well on average, up to a half marathon. Half ran a"
+    " marathon at least 10 minutes slower than predicted",
     "https://doi.org/10.1186/s13102-016-0052-y",
 )
 MORE_RUNNING = Evidence(
@@ -149,12 +152,15 @@ def _blocks(weeks: float) -> float:
 
 def possible(seconds: float, weeks: float, rate: float = REALISTIC) -> float:
     """The time after so many weeks of training."""
-    return seconds * (1 - rate) ** _blocks(weeks)
+    return seconds * max((1 - rate) ** _blocks(weeks), 1 - MOST_FASTER[rate])
 
 
-def weeks_needed(seconds: float, wanted: float, rate: float = REALISTIC) -> float:
+def weeks_needed(seconds: float, wanted: float, rate: float = REALISTIC) -> float | None:
+    """None if it is further away than anybody can say something about."""
     if wanted >= seconds:
         return 0
+    if wanted < seconds * (1 - MOST_FASTER[rate]):
+        return None
     weeks = math.log(wanted / seconds) / math.log(1 - rate) * BLOCK_WEEKS
     return weeks if weeks <= FULL_SPEED_WEEKS else 2 * weeks - FULL_SPEED_WEEKS
 
@@ -164,7 +170,7 @@ class Outlook:
     verdict: str  # "there", "realistic", "ambitious", "too soon" or "unknown"
     aim: int  # the time to train for, in seconds
     now: float | None = None
-    when: date | None = None  # when the target becomes realistic, if it is too soon
+    when: date | None = None  # when the target becomes realistic, if it is too soon and we can say
 
 
 def outlook(goal: Target, now: Level | None, day: date) -> Outlook:
@@ -179,7 +185,8 @@ def outlook(goal: Target, now: Level | None, day: date) -> Outlook:
         return Outlook("realistic", goal.seconds, time)
     if goal.seconds >= math.floor(possible(time, weeks, AMBITIOUS)):
         return Outlook("ambitious", goal.seconds, time)
-    when = since + timedelta(weeks=math.ceil(weeks_needed(time, goal.seconds)))
+    needed = weeks_needed(time, goal.seconds)
+    when = None if needed is None else since + timedelta(weeks=math.ceil(needed))
     return Outlook("too soon", _round(possible(time, weeks)), time, when)
 
 
@@ -242,12 +249,15 @@ def _words(goal: Target, view: Outlook, now: Level | None, day: date) -> str:
         return f"{text} That fits in the time you have, if you train every week."
     if view.verdict == "ambitious":
         return f"{text} Some people do that in this time, but most need longer."
-    late = view.when and (view.when - goal.start).days > 730
-    when = "in more than two years" if late else f"around {view.when:%B %Y}"
-    return (
-        f"{text} That is too much for this period. By {day:%-d %b}, about {clock(view.aim)} is"
-        f" realistic. {clock(goal.seconds)} could come {when}, if you keep training."
+    text += (
+        f" That is too much for this period. By {day:%-d %b}, about {clock(view.aim)} is realistic."
     )
+    if view.when:
+        return (
+            f"{text} {clock(goal.seconds)} could come around {view.when:%B %Y}, if you keep"
+            " training."
+        )
+    return f"{text} When {clock(goal.seconds)} could come, nobody can say. Go there in steps."
 
 
 def _compare(goal: Target, view: Outlook, now: Level | None) -> list[dict]:
@@ -392,7 +402,7 @@ def _notes(planner, weeks: list, goal: Target, now: Level | None, runs: list[flo
             " training in the app, and runs that are long enough"
         )
     if goal.km > 25:
-        notes.append("A marathon often takes longer than this formula says")
+        notes.append("In a study, half ran a marathon at least 10 minutes slower than predicted")
     return notes
 
 

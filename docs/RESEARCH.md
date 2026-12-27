@@ -62,61 +62,54 @@ between those two, so ask intervals.icu before a public release.
 A ride may arrive twice, from the watch and from MyWhoosh. The app has to spot this and keep the file
 with power.
 
-## 2. What the training science supports
+## 2. What the science supports
 
-The grades are ours: **strong** (consistent trials), **moderate** (some trials, or one very large
-cohort), **weak** (small, mixed or observational), **judgement** (normal coaching practice).
+On 27 December 2026 every claim was checked again: in the whole paper where there is a free and legal copy, and against
+other studies, also ones that say the opposite. The notes per claim are here, with the numbers, where they stand in the
+paper, and how each paper was read:
 
-| Topic | Finding | Rule in the app | Grade |
-|---|---|---|---|
-| Easy versus hard | 13 studies, 348 athletes: no overall difference between polarized and pyramidal. Recreational athletes may gain more VO2max from pyramidal, competitive ones from polarized. [1] | Mostly easy for everybody. Pyramidal by default, polarized for competitive athletes | Moderate |
-| Longest run | 5,205 runners: a run more than 10% longer than the longest of the past 30 days came with 52–128% more overuse injuries. [2] | Cap a run at 110% of the 30-day longest | Moderate |
-| Weekly 10% rule and ACWR | The same study found no link for week-to-week change, and a higher ACWR did not mean more injuries. [2] | Never shown as an injury risk | Moderate |
-| HRV | HRV-guided training is at best slightly better than a fixed plan. Three trials used a 7-day average against baseline ± 0.5 SD. [3][4] | Below that range: easy or rest. Needs about 4 weeks of data first | Moderate |
-| FTP test | 95% of 20-minute power is close to critical power on average, but limits of agreement ran from −19 to +33 W. [5] | Show FTP as an estimate with its date and source | Moderate |
-| Strength, cycling | 17 studies, 262 cyclists: heavy lifting (≥80% 1RM) 1–3 times a week improved efficiency and performance, not VO2max. Low certainty. [6] | Suggest 2 short sessions a week, after a learning period | Moderate |
-| Strength, running | Heavy lifting and plyometrics improve running economy. [7] Fewer injuries is not proven | Same, without promising fewer injuries | Moderate |
+| Notes | About |
+|---|---|
+| [research/numbers.md](research/numbers.md) | FTP, run threshold, hills, heart rate, VO2max, fitness and fatigue, easy pace |
+| [research/today.md](research/today.md) | HRV, easy and hard, the longest run, the 10% rule, a short night, being ill, hard days |
+| [research/plan.md](research/plan.md) | Easing off, strength, goals, race times, intervals, building up, tests |
+| [research/recovery.md](research/recovery.md) | Coffee, late training, sleep, breathing, stretching, food, screens, sleep scores |
 
-**Easing off before a race:** 14 studies in endurance athletes. Up to 21 days with 41 to 60% less volume, the same
-intensity and the same frequency worked best ([doi](https://doi.org/10.1371/journal.pone.0282838)). Grade: strong.
-We found no good studies on the longest run before a marathon, on easier weeks for endurance athletes or on
-swim-specific sessions. [TRAINING_PLAN.md](TRAINING_PLAN.md) calls those judgement.
+The short version, in the words of the app, is on the Research page ([research.js](../web/research.js)). The grades are
+ours: **strong** (many studies say the same), **moderate** (some good studies, or one very large one), **weak** (small,
+few or mixed studies), **judgement** (our own choice, close to what coaches do).
 
-## 3. Mobility
+### What changed after this check
 
-Twenty experts agreed that stretching improves range of motion and reduces stiffness. They also agreed
-it is not a general way to prevent injuries and does not speed up recovery after exercise. [8] Foam
-rolling gives small gains in flexibility and slightly less muscle pain. [9]
-
-So the app offers short routines (ankles, hips, hamstrings, upper back) to move and feel better, and
-never claims they prevent injuries.
-
-## 4. Breathing
-
-| Exercise | Finding | Grade |
+| Was | Now | Why |
 |---|---|---|
-| Cyclic sighing, 5 min a day | Better mood and slower breathing than mindfulness after a month. Sleep was not a main outcome. [10] | Moderate |
-| Slow breathing, 15 min each evening | 64 young adults, 30 days: better self-rated sleep than social media use. [11] | Weak to moderate |
-| Breathing-muscle trainer | Stronger breathing muscles, some performance gains, very low to low quality evidence. Needs a device. [12] | Weak |
+| An easier week if fatigue was over 1.3 times fitness | The same, but corrected for a short history | Both start at zero. The same week over and over looked like too much for the first months. The 1.3 itself is judgement |
+| Easy runs up to 84% of threshold speed, easy until 87% | Up to 80%, easy until 82% | 26 studies: easy ends at 82% of critical speed on average |
+| A goal could be "realistic" at 15% faster in a year | Never more than 10%, and 15% for "ambitious" | No study followed runners that long |
+| "You could hold it for an hour" at threshold | About 40 minutes on the bike, a 10 km effort in a run | FTP was held for 44 minutes (median), and critical speed is faster than one-hour pace |
+| "Leave 48 hours between hard sessions" | "Leave a day" | The app counts days, not hours |
+| Chest pain, fainting, breathlessness | Also a racing or skipping heart | Medical advice after an infection |
+| Easing off: strong. Longest run, strength, breathing: moderate | Moderate. Weak | Small studies, or only one |
+
+**Not changed:** the hill correction. One study of 29 runners finds it too low downhill, but a larger analysis (not yet
+peer reviewed) does not. The strength sessions stay short and for the whole body, while the studies mostly trained heavy
+legs: something to look at when strength gets more detail.
+
+### What the later advice may say
+
+- **Coffee:** the 45 minutes less sleep is well supported, an exact hour is not. One coffee until 4 hours before bed did no
+  clear harm in 23 men; 400 mg did, even at 12 hours.
+- **Late training:** hard sessions 4 hours before bed if you can. Easy ones are usually fine.
+- **Food:** the "2 to 3 hours before bed" rule is **not proven**. Only: no heavy meal right before bed, and not hungry.
+- **Screens:** experts agreed about the content for children and teenagers only. Nothing about light or adults.
+- **Breathing:** a little better mood right after. No promise about sleep.
+- **Stretching:** more supple. No promise about injuries or recovery.
+- **Sleep scores:** a watch is fair at the total time and poor at sleep stages. Show weeks, not one night. That chasing a
+  score causes stress is an opinion, not a finding.
 
 Breath holds and fast over-breathing are left out: they add risk and no training benefit we need.
 
-## 5. Sleep
-
-Two popular tips are weaker than they sound, so the wording matters.
-
-| Tip | Finding | Wording in the app | Grade |
-|---|---|---|---|
-| Caffeine | 24 studies: 45 minutes less sleep. Cut-off 8.8 h before bed for a coffee (107 mg), 13.2 h for a pre-workout (217.5 mg). [13] | "Last coffee about 9 hours before bed" | Strong |
-| Late hard training | 14,689 people: no link if exercise ended 4 h or more before sleep. [14] An older review of trials saw possible harm only within 1 h. [15] | "Finish hard sessions 4 hours before bed if you can, never in the last hour" | Moderate |
-| No food 2 hours before bed | Eating close to bedtime is linked to worse sleep, mostly in observational studies. No trial found that proves a 2-hour limit. [16] | "Big meal 2–3 hours before bed. A small snack after late training is fine" | Weak |
-| No blue light | A 2024 expert panel did not agree that screen light harms sleep. It did agree that content before bed can, for young people. [17] | "Put away work, games and feeds before bed", not "blue light ruins your sleep" | Weak for light |
-| Sleep longer | Reviews disagree, but one found 46–113 extra minutes useful for athletes who sleep about 7 hours. [18] | Suggest an earlier bedtime when the weekly average is low | Moderate |
-
-Chasing a perfect sleep score can itself cause sleep stress. [19] The app shows weekly trends and does
-not judge a single night.
-
-## 6. Safety
+## 3. Safety
 
 - Ask about symptoms and known heart, metabolic or kidney disease before the first hard session. If any
   apply, advise a doctor first. This follows the idea of the ACSM screening model, which also misses
@@ -126,7 +119,7 @@ not judge a single night.
   A fast weight drop leads to a careful message, not praise.
 - Adults only in the first version. The app is not a medical device.
 
-## 7. Still open
+## 4. Still open
 
 - The supplemental terms of the Garmin Personal API.
 - How far back Garmin's data goes, and its rate limits.
@@ -134,32 +127,6 @@ not judge a single night.
 - Whether MyWhoosh can import workout files, so the app can hand over intervals.
 - Proof for each single workout in the library. Studies compare interval formats and find no clear winner, so
   the sessions stay normal coaching practice. See [ADVICE.md](ADVICE.md).
-
-## Sources
-
-Read in full or in large part: [2], [16], the HRV review [4], the Garmin FAQ and client, the Strava
-policy, and most of the intervals.icu terms. Read as abstract: [1], [3], [6], [8]–[15], [19].
-Known only from search results: [5], [7], [17], [18], and the ACSM and REDs points in section 6.
-
-1. [Training intensity distribution, network meta-analysis, 2025](https://doi.org/10.1007/s40279-024-02149-3)
-2. [How much running is too much?, BJSM 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110)
-3. [HRV-guided training in cycling, 2019](https://doi.org/10.1123/ijspp.2018-0122)
-4. [HRV-guided training, meta-analysis, 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742/)
-5. [Critical power and the 20-minute FTP test, 2021](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7862708/)
-6. [Heavy strength training in cyclists, meta-analysis](https://doi.org/10.1007/s00421-025-05883-2)
-7. [Strength training and running economy, 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11052887)
-8. [Stretching, Delphi consensus, 2025](https://doi.org/10.1016/j.jshs.2025.101067)
-9. [Foam rolling, meta-analysis, 2019](https://doi.org/10.3389/fphys.2019.00376)
-10. [Brief structured respiration, 2023](https://doi.org/10.1016/j.xcrm.2022.100895)
-11. [30 days of slow breathing and sleep, 2019](https://doi.org/10.3390/jcm8020193)
-12. [Respiratory muscle training, meta-analysis, 2025](https://doi.org/10.1016/j.jbmt.2025.01.010)
-13. [Caffeine and sleep, meta-analysis, 2023](https://doi.org/10.1016/j.smrv.2023.101764)
-14. [Evening exercise and sleep, 2025](https://doi.org/10.1038/s41467-025-58271-x)
-15. [Evening exercise, meta-analysis, 2019](https://doi.org/10.1007/s40279-018-1015-0)
-16. [Time-restricted eating and sleep, review, 2024](https://www.frontiersin.org/articles/10.3389/fnut.2024.1419811/full)
-17. [Screen use and sleep, National Sleep Foundation panel, 2024](https://pure.psu.edu/en/publications/the-impact-of-screen-use-on-sleep-health-across-the-lifespan-a-na/)
-18. [Sleep interventions in athletes, review, 2023](https://link.springer.com/article/10.1186/s40798-023-00599-z)
-19. [Orthosomnia, 2026](https://doi.org/10.7759/cureus.119332)
 
 [g-faq]: https://developer.garmin.com/gc-developer-program/personal/personal-faq/
 [g-client]: https://github.com/garmin/connect-personal-api-python

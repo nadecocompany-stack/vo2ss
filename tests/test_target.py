@@ -15,6 +15,7 @@ from vo2ss.details import duration, remove_target, set_target
 from vo2ss.metrics import Metrics
 from vo2ss.plan import WEEKDAYS, Planner, as_json, as_text
 from vo2ss.target import (
+    AMBITIOUS,
     Level,
     Target,
     clock,
@@ -73,13 +74,24 @@ def test_what_is_possible_in_a_period():
     assert possible(1500, 6) == pytest.approx(1500 * 0.97)
     assert possible(1500, 12) == pytest.approx(1500 * 0.97**2)
     assert possible(1500, 24) == pytest.approx(1500 * 0.97**3)  # after 12 weeks it goes slower
-    for wanted in (1500, 1450, 1400, 1200):
+    for wanted in (1500, 1450, 1400, 1351):
         assert possible(1500, weeks_needed(1500, wanted)) == pytest.approx(wanted)
+
+
+def test_no_promise_that_goes_further_than_the_studies():
+    assert possible(1500, 52) == possible(1500, 40) == pytest.approx(1350)
+    assert possible(1500, 52, AMBITIOUS) == pytest.approx(1275)
+    assert weeks_needed(1500, 1340) is None
+    now = Level(phys.vo2max_from_race(5000, 1500), "", TODAY, True)
+    found = outlook(
+        Target(5, 1200, TODAY, TODAY + timedelta(weeks=52)), now, TODAY + timedelta(weeks=52)
+    )
+    assert (found.verdict, found.aim, found.when) == ("too soon", 1350, None)
 
 
 @pytest.mark.parametrize(
     ("seconds", "verdict"),
-    [(1500, "there"), (1430, "realistic"), (1400, "ambitious"), (1200, "too soon")],
+    [(1500, "there"), (1430, "realistic"), (1400, "ambitious"), (1360, "too soon")],
 )
 def test_the_verdict(seconds, verdict):
     now = Level(phys.vo2max_from_race(5000, 1499), "", TODAY, True)

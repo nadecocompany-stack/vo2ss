@@ -173,7 +173,9 @@ class Metrics:
         if best and (weight := self.weight(best[1].day)):
             value = phys.vo2max_from_5min_power(best[0], weight)
             hard = self._was_hard(best[2], best[1].day)
-            found.append(Estimate(value, "estimate", best[1].day, "best 5 min ride", hard))
+            found.append(
+                Estimate(value, "estimate", best[1].day, "best 5 min ride, may read low", hard)
+            )
         if best := self._best("best_run_flat", 5000, window, fastest=True):
             value = phys.vo2max_from_race(5000, best[0])
             hard = self._was_hard(best[2], best[1].day)

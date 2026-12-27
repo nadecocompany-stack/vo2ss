@@ -24,7 +24,7 @@ The strictest rule wins.
 | 10 days or more without training | Easy for a week | Judgement |
 | HRV of the last 7 days below your normal range | Easy. Recovery only if your resting heart rate is high too | Moderate [2] |
 | Resting heart rate high, and no HRV | Easy | Judgement |
-| One short night (under 5 hours, or 1.5 hours below your normal) | Same session, a quarter shorter | Moderate that sleep matters [3], judgement for the quarter |
+| One short night (under 5 hours, or 1.5 hours below your normal) | Same session, a quarter shorter | Moderate that sleep matters: about 3% worse on endurance [3], judgement for the quarter |
 | You already trained today | Rest | Judgement |
 | Enough days this week | Rest. You choose the number, or the app takes one more than you are used to. Never 7 | Judgement |
 | Hard session yesterday | Easy | Judgement |
@@ -49,7 +49,7 @@ You always see an easier option. A harder one only shows up if the rules allow i
 | Session | Ride (of FTP) | Run (of threshold speed) |
 |---|---|---|
 | Recovery | 40–55% | 60–72% |
-| Easy and long | 56–75% | 70–84% |
+| Easy and long | 56–75% | 70–80% |
 | Tempo | 2–4 × 12 min, 80–90% | 2–3 × 10 min, 88–93% |
 | Threshold | 2–5 × 8 min, 95–100% | 3–5 × 6 min, 96–100% |
 | Long intervals | 3–6 × 4 min, 106–115% | 3–6 × 3 min, 102–107% |
@@ -59,8 +59,8 @@ Swimming has the same kinds, in shorter repeats with rest at the wall. Watches r
 in the pool, so swim sessions go by feeling. The app assumes that you did the swim it gave you that day.
 Strength is 20 to 40 minutes for the whole body, twice a week, and only comes from the plan.
 
-These are normal coaching sessions, not proven recipes. In 19 publications no interval format was clearly
-better [6], so long and short intervals count as equals. Targets are in watts or pace. If the app does
+These are normal coaching sessions, not proven recipes. For race times no interval format is proven best, and long
+and short ones both raise VO2max [6], so they count as equals. Targets are in watts or pace. If the app does
 not know your threshold, easy parts get a heart rate and hard parts only a feeling.
 
 ## What it does not do yet
@@ -70,7 +70,8 @@ not know your threshold, easy parts get a heart rate and hard parts only a feeli
 
 ## Sources
 
-Read as abstracts, except [5].
+How well each one was read, and which studies say something else, is in [research/today.md](research/today.md) and
+[research/plan.md](research/plan.md).
 
 1. [Return to sport after respiratory infection, 2026](https://doi.org/10.1136/bjsports-2025-111446). It shows
    that recovery often takes over a week. It does not prove our number of days.
@@ -78,4 +79,5 @@ Read as abstracts, except [5].
 3. [Sleep loss and performance, meta-analysis, 2022](https://doi.org/10.1007/s40279-022-01706-y)
 4. [Training intensity distribution, network meta-analysis, 2025](https://doi.org/10.1007/s40279-024-02149-3)
 5. [How much running is too much?, 2025](https://doi.org/10.1136/bjsports-2024-109380)
-6. [Interval formats, network meta-analysis, 2026](https://doi.org/10.1186/s13102-026-01891-7)
+6. [Interval length and VO2max, meta-analysis, 2019](https://doi.org/10.1016/j.jsams.2019.01.013) and
+   [intervals in trained athletes, meta-analysis, 2025](https://doi.org/10.3389/fphys.2024.1486526)

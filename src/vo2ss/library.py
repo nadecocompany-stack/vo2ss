@@ -1,8 +1,7 @@
 """The workouts, built to fit the time there is.
 
-The sessions are normal coaching practice. No interval format is clearly better than
-another (network meta-analysis of 19 publications, doi 10.1186/s13102-026-01891-7), so long
-and short intervals are offered as equals.
+The sessions are normal coaching practice. No interval format is proven best for race times, and
+long and short ones both raise VO2max, so they are offered as equals. See docs/research/plan.md.
 """
 
 from __future__ import annotations
@@ -92,7 +91,7 @@ _LIBRARY: dict[tuple[str, str], _Steady | _Intervals] = {
         "Tempo", 720, 300, 0.80, 0.90, "comfortably hard, a few words at a time", 2, 4
     ),
     ("ride", "threshold"): _Intervals(
-        "Threshold", 480, 240, 0.95, 1.00, "hard, but you could hold it for an hour", 2, 5
+        "Threshold", 480, 240, 0.95, 1.00, "hard, but you could hold it for about 40 minutes", 2, 5
     ),
     ("ride", "vo2max"): _Intervals(
         "Long intervals", 240, 180, 1.06, 1.15, "very hard, the last minute is a fight", 3, 6
@@ -110,13 +109,13 @@ _LIBRARY: dict[tuple[str, str], _Steady | _Intervals] = {
         240,
     ),
     ("run", "recovery"): _Steady("Recovery run", 0.60, 0.72, "very easy", 15, 30),
-    ("run", "easy"): _Steady("Easy run", 0.70, 0.84, _TALK, 20, 75),
-    ("run", "long"): _Steady("Long run", 0.70, 0.84, _TALK, 25, 150),
+    ("run", "easy"): _Steady("Easy run", 0.70, 0.80, _TALK, 20, 75),
+    ("run", "long"): _Steady("Long run", 0.70, 0.80, _TALK, 25, 150),
     ("run", "tempo"): _Intervals(
         "Tempo", 600, 120, 0.88, 0.93, "comfortably hard, a few words at a time", 2, 3
     ),
     ("run", "threshold"): _Intervals(
-        "Threshold", 360, 90, 0.96, 1.00, "hard, but you could hold it for an hour", 3, 5
+        "Threshold", 360, 90, 0.96, 1.00, "hard but steady, about your 10 km race effort", 3, 5
     ),
     ("run", "vo2max"): _Intervals(
         "Long intervals", 180, 150, 1.02, 1.07, "your 5 km race effort", 3, 6

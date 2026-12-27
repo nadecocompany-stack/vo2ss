@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import math
 
-# Three intensity zones, as parts of the threshold. Judgement, close to common coaching zones.
-EASY_BELOW = {"power": 0.76, "hr": 0.89, "speed": 0.87}
+# Where easy ends, as a part of the threshold. For running speed: 82% of critical speed on average
+# in 26 studies, doi 10.1123/ijspp.2024-0101. People differ. docs/research/numbers.md has the rest.
+EASY_BELOW = {"power": 0.76, "hr": 0.89, "speed": 0.82}
 
 # Threshold heart rate when unknown, as a part of the maximum. Judgement.
 THRESHOLD_HR_OF_MAX = 0.88
