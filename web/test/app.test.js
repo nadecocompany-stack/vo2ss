@@ -111,6 +111,20 @@ test("from the first start to a plan, with Garmin", async () => {
   assert.match(calendar, /^BEGIN:VCALENDAR\r\n/);
   assert.ok(calendar.split("BEGIN:VEVENT").length > 5 && calendar.includes("TRIGGER:-PT60M"));
 
+  await press(page, "Set a goal");
+  await press(page, "Save");
+  await page.getByText("Write it as 20:00").waitFor();
+  await page.getByLabel("In this time").fill("16:00");
+  await page.getByLabel("Within how many weeks").fill("8");
+  await press(page, "Save");
+  await heading(page, "5 km in 16:00");
+  await page.getByText("How to train").waitFor();
+  // The made-up person runs faster than anybody, so every time is possible.
+  await page.getByText("You can do this now").waitFor();
+  assert.ok((await page.locator(".week").count()) === 4 && (await page.locator(".how li").count()) >= 3);
+  await press(page, "Remove the goal");
+  await heading(page, "The weeks ahead");
+
   await go(page, "Progress");
   await page.getByRole("heading", { name: /Fitness and fatigue/ }).waitFor();
   assert.equal(await page.locator("dl.tiles dt", { hasText: "VO2max" }).count(), 1);

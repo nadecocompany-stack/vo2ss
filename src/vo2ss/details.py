@@ -8,8 +8,10 @@ from datetime import date, timedelta
 
 from .advice import GOALS, HARD_PER_WEEK, MOST_DAYS_PER_WEEK
 from .library import SPORTS
+from .physiology import vo2max_from_race
 from .plan import SHORTEST, WEEKDAYS
 from .store import Store
+from .target import FEWEST_WEEKS, LONGEST_KM, MOST_TARGET_WEEKS, SHORTEST_KM
 
 # Lowest and highest value that can be right. Outside it, it is a typing error.
 PROFILE = {
@@ -21,6 +23,10 @@ PROFILE = {
     "threshold_hr": (90, 220),
     "resting_hr": (30, 100),
 }
+
+
+# What a target may ask. The men's world records come out at 85 to 87.
+SLOWEST_KM_S, FASTEST_VO2MAX = 720, 88
 
 
 def between(low: int, high: int):
@@ -45,6 +51,15 @@ def pace(text: str) -> int:
     if not 150 <= total <= 720:
         raise ArgumentTypeError("must be between 2:30 and 12:00")
     return total
+
+
+def duration(text: str) -> int:
+    """A time such as 20:00 or 1:45:00, as seconds."""
+    parts = text.strip().split(":")
+    whole = len(parts) in (2, 3) and all(p.isdecimal() for p in parts)
+    if not whole or any(int(p) >= 60 for p in parts[1:]):
+        raise ArgumentTypeError("write it as 20:00, or 1:45:00 with hours")
+    return sum(int(p) * 60**n for n, p in enumerate(reversed(parts)))
 
 
 def sports(text: str) -> list[str]:
@@ -130,6 +145,25 @@ def set_race(store: Store, name: str, day: date, km: float, sport="run", main=Tr
 def remove_race(store: Store, name: str) -> None:
     known = store.profile().get("races", [])
     store.set_profile(races=[r for r in known if r["name"].lower() != name.lower()])
+
+
+def set_target(store: Store, km: str, time: str, weeks: str, *, today: date) -> None:
+    """A time to run within some weeks from today. It takes the place of an older one."""
+    distance, seconds = between(SHORTEST_KM, LONGEST_KM)(km), duration(time)
+    length = between(FEWEST_WEEKS, MOST_TARGET_WEEKS)(weeks)
+    if seconds / distance > SLOWEST_KM_S:
+        raise ArgumentTypeError("That is slower than 12:00 per km. Is the time right?")
+    if vo2max_from_race(distance * 1000, seconds) > FASTEST_VO2MAX:
+        raise ArgumentTypeError("That is faster than the world record. Is the time right?")
+    if "run" not in store.profile().get("sports", ["run"]):
+        raise ArgumentTypeError("Running is not one of your sports. Add it first: vo2ss setup")
+    by = today + timedelta(days=round(length * 7))
+    told = {"km": distance, "seconds": seconds, "start": str(today), "by": str(by)}
+    store.set_profile(on=today, target=told)
+
+
+def remove_target(store: Store, *, today: date) -> None:
+    store.set_profile(on=today, target=None)
 
 
 def set_away(store: Store, start: date, end: date | None) -> None:

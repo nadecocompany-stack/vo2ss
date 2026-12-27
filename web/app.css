@@ -105,6 +105,14 @@ summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";margin-left:auto;font-size:18px}
 details[open]>summary:after{content:"\2212"}
+.part>h3,.goal h3{font:400 var(--vo-size-l)/1.4 var(--vo-font-mono);letter-spacing:-.02em}
+.part>.goal{margin-top:var(--vo-space-6)}
+.wide{overflow-x:auto}
+.list .mono{text-align:right}
+.how li{display:grid;grid-template-columns:200px 130px minmax(0,1fr);gap:4px 24px;padding:12px 0;border-top:1px solid var(--vo-line)}
+.how b{font-weight:400}
+.how .mono{color:var(--vo-ink-2)}
+.how .soft,.why li>span>.soft{display:block;font-size:var(--vo-size-s)}
 .why{display:grid;gap:14px;padding:4px 0 var(--vo-space-5)}
 .why li{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:4px 24px;align-items:baseline}
 .ev{display:inline-flex;align-items:center;gap:8px;font-size:var(--vo-size-s);color:var(--vo-ink-2)}
@@ -180,7 +188,8 @@ dialog::backdrop{background:rgb(0 0 0/.7)}
   .choice.pairs button{border:0;background:var(--vo-bg)}
   .choice.pairs button[aria-pressed=true]{background:var(--vo-ink)}
   .actions>.btn{flex:1 1 auto;padding:0 10px}
-  .why li{grid-template-columns:minmax(0,1fr)}
+  .wide th,.wide td{padding-right:8px}.wide th:first-child,.wide td:first-child{white-space:normal}
+  .why li,.how li{grid-template-columns:minmax(0,1fr)}
   .body,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vo-space-4)}
   .days{grid-template-columns:repeat(4,minmax(0,1fr))}

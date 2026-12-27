@@ -61,12 +61,13 @@ comes from your data. Run it again when something changes.
 
 | | |
 |---|---|
+| A time you want to run | `vo2ss goal 5 25:00 --weeks 10`: is it possible, how often to train, and how |
 | A race | `vo2ss race "City run" 2027-04-18 --sport run --km 10` (add `--training` for a small one) |
 | A holiday | `vo2ss away 2027-02-13 2027-02-20` |
 | Something every week | `vo2ss fixed thu Football 90` |
 | Other free time | `vo2ss profile --time "mon 45, wed 60, sat 120"` |
 
-Add `--remove` to take a race, holiday or weekly activity out again.
+Add `--remove` to take a goal, race, holiday or weekly activity out again.
 
 ## What to train today
 

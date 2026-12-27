@@ -94,6 +94,20 @@ def test_races_holidays_and_weekly_sports(app):
     assert ask(app, "settings")["profile"]["fixed"] == {}
 
 
+def test_a_goal_with_a_time(app):
+    ready(app)
+    assert ask(app, "plan")["target"] is None
+    assert "20:00" in ask(app, "target", km=5, time="soon", weeks=10)["error"]
+    assert ask(app, "target", km="10", time="45:00", weeks="12") == {}
+    goal = ask(app, "plan")["target"]
+    assert goal["name"] == "10 km in 45:00" and goal["weeks"] == 12
+    assert goal["often"] and goal["how"] and goal["steps"][-1]["day"] == goal["day"]
+    assert all(r["evidence"]["grade"] for r in goal["reasons"])
+    assert "vo2ss " not in app.call("plan")
+    ask(app, "target", remove=True)
+    assert ask(app, "plan")["target"] is None
+
+
 def test_ill_and_well_again(app):
     ready(app)
     ask(app, "feel", state="ill", fever=True)

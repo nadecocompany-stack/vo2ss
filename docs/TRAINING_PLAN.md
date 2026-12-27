@@ -1,6 +1,6 @@
 # How the training plan works
 
-`vo2ss plan` shows the coming weeks: until your next race, or four weeks if you have none. Fixed rules
+`vo2ss plan` shows the coming weeks: until your goal day or your next race, or four weeks if you have none. Fixed rules
 make it, not AI.
 
 ## What you tell the app
@@ -52,9 +52,37 @@ of swimming. Before a long race that is half as much again: 135 minutes, 4.5 hou
 - A small race (`--training`) counts as a hard day, with 2 easy days after it. There is no easing off.
 - If your longest session stays short for the distance, the plan says so.
 
+## A goal with a time
+
+```bash
+vo2ss goal 5 25:00 --weeks 10
+```
+
+"I want to run 5 km in 25:00 within 10 weeks." It works for running, from 3 km to a marathon, in 4 to 52 weeks. The
+web app has it on the Plan page. You get:
+
+- **Is it possible?** Realistic, ambitious or too soon. If it is too soon: a realistic time for that day, and
+  about when your own goal could be possible.
+- **How often:** training days, runs, hard days, hours, kilometres and the longest run.
+- **How:** each kind of session until that day, with today's pace or heart rate if the app knows it.
+- **On the way:** 5 km tests, with the time that would be on schedule.
+
+| Rule | Based on |
+|---|---|
+| Your level is your best hard run of 5 km or more in 90 days. Without one, it is a guess from your best runs or your best 1 km, and the app says so | Judgement, with the formula of Daniels and Gilbert |
+| Up to 3% faster per 6 weeks is realistic, up to 5% is ambitious. After 12 weeks it counts for half | Judgement, from studies with 0 to 7% [5] |
+| Those weeks count from the day of that run, so a goal does not fail because you did not test | Judgement |
+| The goal day is the day with the most time in the last week. A race over the same distance takes its place | Judgement |
+| A 5 km test comes in the first two weeks if possible, and then after every five weeks. Not in the last two weeks | Judgement |
+| A test is a hard session. It moves if you have no time, slept badly or are not recovered | Judgement |
+| With other sports in your plan, the first three days of each week are for running | Judgement |
+
+Every rule above stays stronger than the goal, so a goal never gives you more hard days or bigger steps. You train at the
+pace of today. The goal pace is only for the goal day. The research behind it is in [GOALS.md](GOALS.md).
+
 ## What it does not do yet
 
-- It gives no race pace.
+- A goal with a time is only for running, not for riding, swimming or a triathlon.
 - It cannot see how hard a swim was without heart rate.
 - We found no good studies on how long the longest run before a marathon should be, or on which swim sessions
   work best. Those parts are normal coaching practice.
@@ -69,3 +97,5 @@ Read as abstracts, except [2].
 2. [How much running is too much?, 2025](https://doi.org/10.1136/bjsports-2024-109380)
 3. [Training intensity distribution, network meta-analysis, 2025](https://doi.org/10.1007/s40279-024-02149-3)
 4. [Tapering in endurance athletes, meta-analysis, 2023](https://doi.org/10.1371/journal.pone.0282838)
+5. [Two ways to set training paces, 2023](https://doi.org/10.1519/JSC.0000000000004452), and three more studies in
+   [GOALS.md](GOALS.md#is-the-goal-realistic)

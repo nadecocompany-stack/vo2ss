@@ -47,6 +47,24 @@ def vo2max_from_race(distance_m: float, seconds: float) -> float:
     return cost / share
 
 
+def race_time(vo2max: float, distance_m: float) -> float:
+    """Seconds for a distance at this VO2max: the same formula, the other way round."""
+    fast, slow = distance_m / 10, distance_m / 0.8
+    for _ in range(60):
+        middle = (fast + slow) / 2
+        if vo2max_from_race(distance_m, middle) > vo2max:
+            fast = middle
+        else:
+            slow = middle
+    return slow
+
+
+def speed_at(vo2max: float, share: float) -> float:
+    """Metres per second that ask for this share of VO2max, with the same formula."""
+    oxygen = vo2max * share
+    return (-0.182258 + math.sqrt(0.182258**2 + 4 * 0.000104 * (oxygen + 4.60))) / 0.000208 / 60
+
+
 def critical_speed(times: dict[int, float]) -> float | None:
     """The slope of distance against time, in m/s, from best times per distance.
 

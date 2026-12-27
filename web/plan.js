@@ -1,6 +1,7 @@
 // The weeks ahead, the calendar file, and the things the plan has to work around.
 
-import { DAYS, SPORTS, addDays, button, capital, choice, dialog, field, fullDay, giveFile, h, hours, isoDay, minutes, section, shortDay, weekday } from "./ui.js";
+import { goal, noGoal } from "./goal.js";
+import { DAYS, SPORTS, add, addDays, button, capital, choice, dialog, field, fullDay, giveFile, h, hours, isoDay, minutes, section, shortDay, weekday } from "./ui.js";
 import { rows } from "./workout.js";
 
 const steps = (session) =>
@@ -53,25 +54,6 @@ function toCalendar(ask, weeks) {
           { class: "main" },
         ),
       ),
-    ];
-  });
-}
-
-/** A window with a few inputs. It stays open while something is not right. */
-function add(name, inputs, send, done) {
-  dialog(name, (close) => {
-    const wrong = h("p.wrong", { role: "alert" });
-    return [
-      ...inputs,
-      wrong,
-      h("div.actions", {}, button("Save", async () => {
-        const answer = await send();
-        if (answer.error) wrong.textContent = capital(answer.error);
-        else {
-          close();
-          done();
-        }
-      }, { class: "main" })),
     ];
   });
 }
@@ -136,6 +118,7 @@ export async function plan({ ask, show }) {
       ),
       ...data.warnings.map((text) => h("p.line", {}, text)),
       h("div.actions", {}, button("Add to calendar", () => toCalendar(ask, weeks), { class: "main" })),
+      data.target ? goal(ask, data.target, again) : noGoal(ask, again),
       h("div.part", {}, data.weeks.map((week) => weekBlock(week, now)), data.more ? button("Show more weeks", () => ((weeks = Math.min(30, weeks + 4)), draw())) : null),
       around(ask, profile, again, now),
       section("What it is built on", null, h("ul.list", {}, data.basis.map((text) => h("li", {}, text)))),

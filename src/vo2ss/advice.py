@@ -67,6 +67,10 @@ STOP_IF = (
 )
 
 
+# Sessions that count as another kind when we look back.
+AS_KIND = {"short": "vo2max", "test": "vo2max"}
+
+
 @dataclass(frozen=True)
 class Evidence:
     grade: str  # strong, moderate, weak or judgement
@@ -321,7 +325,7 @@ class Advisor:
             # No heart rate, such as in the pool. Then trust that it was what we advised.
             advised = dict(self.m.profile.get("advised", [])).get(w.day, {})
             same = advised.get("sport") == w.sport and LEVEL[advised["kind"]] >= MODERATE
-            return {"short": "vo2max"}.get(advised["kind"], advised["kind"]) if same else None
+            return AS_KIND.get(advised["kind"], advised["kind"]) if same else None
         parts = [(float(value) / threshold, seconds) for value, seconds in values.items()]
         above = sum(s for part, s in parts if part > 1)
         near = sum(s for part, s in parts if NEAR_THRESHOLD[kind] <= part <= 1)
@@ -467,6 +471,14 @@ class Advisor:
             return session, session.kind, why, self.sport()
         ceiling, binding = self.hard_ceiling(sport)
         if LEVEL[session.kind] <= ceiling and (session.kind != "long" or self.may_be_long):
+            if session.kind == "test":
+                # Half a test tells nothing, so without the time or a good night it waits.
+                if self.shorter == 1 and (minutes or 600) >= session.seconds / 60:
+                    return session, session.kind, why, sport
+                fits = (self._build(sport, k, minutes or 40) for k in ("easy", "recovery"))
+                easier = next((s for s in fits if s), lib.REST_DAY)
+                text = "Your plan has a 5 km test. Today is not the day for it, so it moves"
+                return easier, easier.kind, Reason(text, JUDGEMENT), sport
             if minutes or self.shorter < 1:
                 time = minutes or session.seconds / 60
                 kinds = [session.kind, "easy", "recovery", "rest"]
@@ -558,7 +570,7 @@ class Advisor:
         ladder = ["recovery", "easy", "tempo", "threshold", "vo2max"]
         if session.kind == "strength":
             return None
-        place = {"rest": -1, "long": 1, "short": 4}.get(session.kind)
+        place = {"rest": -1, "long": 1, "short": 4, "test": 4}.get(session.kind)
         place = ladder.index(session.kind) if place is None else place
         for kind in ladder[place + 1 :]:
             if LEVEL[kind] <= ceiling:

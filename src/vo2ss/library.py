@@ -22,9 +22,11 @@ LEVEL = {
     "threshold": HARD,
     "vo2max": HARD,
     "short": HARD,
+    "test": HARD,
     "strength": EASY,
 }
 SPORTS = ("run", "ride", "swim")
+TEST_M = 5000
 LONG_FROM = {"run": 45, "ride": 60, "swim": 40}  # minutes, only for the name
 
 
@@ -181,6 +183,26 @@ def strength(minutes: float) -> Session:
         f"Strength, {length} min",
         (Step("strength", length * 60, 0.60, 0.66, effort),),
     )
+
+
+def test(seconds: float, speed: float, minutes: float, limit_m: float) -> Session | None:
+    """An all-out 5 km that should take so many seconds. "speed" is the threshold speed.
+
+    The warm-up is as long as the time and the distance limit for a run allow.
+    """
+    work = 30 * round(seconds / 30)
+    part, easy = TEST_M / work / speed, _EASY_PART["run"]
+    effort = "5 km as fast as you can. Start calmly and keep one even pace"
+    for warm, cool in ((900, 600), (600, 300)):
+        steps = (
+            Step("warm-up", warm, *easy, "easy, with a few short faster bits at the end"),
+            Step("work", work, 0.98 * part, 1.02 * part, effort),
+            Step("cool-down", cool, *easy, "easy"),
+        )
+        session = Session("test", "run", "5 km test", steps)
+        if session.seconds <= minutes * 60 and session.metres(speed) <= limit_m:
+            return session
+    return None
 
 
 def build_within(

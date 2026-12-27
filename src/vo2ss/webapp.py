@@ -22,9 +22,11 @@ from .details import (
     one_of,
     past_day,
     remove_race,
+    remove_target,
     set_away,
     set_fixed,
     set_race,
+    set_target,
 )
 from .duplicates import refresh_duplicates
 from .export import as_markdown
@@ -182,6 +184,11 @@ class WebApp:
             self.store, name, coming_day(day or ""), distance, one_of(SPORTS)(sport), bool(main)
         )
 
+    def target(self, km="", time="", weeks="", remove=False) -> None:
+        if remove:
+            return remove_target(self.store, today=self.today)
+        set_target(self.store, str(km), str(time), str(weeks), today=self.today)
+
     def away(self, start: str, end: str | None = None, remove: bool = False) -> None:
         if remove:
             return set_away(self.store, date.fromisoformat(start), None)
@@ -313,6 +320,7 @@ ACTIONS = {
     "safety": WebApp.safety,
     "feel": WebApp.feel,
     "race": WebApp.race,
+    "target": WebApp.target,
     "away": WebApp.away,
     "weekly": WebApp.weekly,
     "export": WebApp.export,

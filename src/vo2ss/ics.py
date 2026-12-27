@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
 
-from .plan import Planner
+from .plan import BIG_DAYS, Planner
 
 
 def calendar(planner: Planner, *, weeks: int, at: time, remind: int | None, now=None) -> str:
@@ -33,7 +33,7 @@ def calendar(planner: Planner, *, weeks: int, at: time, remind: int | None, now=
                 lines.append("END:VEVENT")
                 start = end
         for day, what in week.events.items():
-            if what.startswith("Race") and day >= planner.today:
+            if what.startswith(BIG_DAYS) and day >= planner.today:
                 lines += ["BEGIN:VEVENT", f"UID:{day}-race@vo2ss", f"DTSTAMP:{stamp}"]
                 lines += [f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"SUMMARY:{_text(what)}"]
                 lines.append("END:VEVENT")

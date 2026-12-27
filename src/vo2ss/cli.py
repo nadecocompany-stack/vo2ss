@@ -21,9 +21,11 @@ from .details import (
     pace,
     past_day,
     remove_race,
+    remove_target,
     set_away,
     set_fixed,
     set_race,
+    set_target,
     sports,
     week,
 )
@@ -38,6 +40,8 @@ from .sources import garmin, mywhoosh
 from .sources.common import Result, SourceProblem
 from .sources.local import import_path
 from .store import Store
+from .target import MOST_TARGET_WEEKS
+from .target import as_text as target_text
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,6 +85,14 @@ def _parser() -> argparse.ArgumentParser:
     command.add_argument("--weeks", type=between(1, MOST_WEEKS), help="how many weeks")
     command.add_argument("--json", action="store_true", help="everything, for other programs")
     command.set_defaults(run=_plan)
+
+    command = commands.add_parser("goal", help="a time you want to run within some weeks")
+    command.add_argument("km", nargs="?", help="such as 5, 10 or 21.1")
+    command.add_argument("time", nargs="?", help="such as 25:00, or 1:45:00")
+    command.add_argument("--weeks", default="10", help=f"up to {MOST_TARGET_WEEKS} (10)")
+    command.add_argument("--remove", action="store_true")
+    command.add_argument("--json", action="store_true", help="everything, for other programs")
+    command.set_defaults(run=_goal)
 
     command = commands.add_parser("race", help="add, remove or show races")
     command.add_argument("name", nargs="?")
@@ -220,6 +232,7 @@ def _setup(args) -> int:
         print("\nThree health questions, because the plan has hard sessions too.")
         _safety(args)
     print('\nDo you have a race? Add it with: vo2ss race "City run" 2027-04-18 --km 10')
+    print("A time you want to run? vo2ss goal 5 25:00 --weeks 10")
     print("Football every Thursday? vo2ss fixed thu football 90")
     print("A holiday? vo2ss away 2027-02-01 2027-02-08")
     print("Your plan: vo2ss plan")
@@ -238,6 +251,25 @@ def _plan(args) -> int:
             print(json.dumps(plan_json(planner, weeks), default=str, indent=2))
         else:
             print(plan_text(planner, weeks))
+    return 0
+
+
+def _goal(args) -> int:
+    with Store() as store:
+        if args.remove:
+            remove_target(store, today=date.today())
+        elif args.km:
+            if not args.time:
+                print("Write it like: vo2ss goal 5 25:00 --weeks 10", file=sys.stderr)
+                return 1
+            set_target(store, args.km, args.time, args.weeks, today=date.today())
+        try:
+            planner = Planner(Metrics(store))
+        except NotReady as problem:
+            print(problem, file=sys.stderr)
+            return 1
+        answer = plan_json(planner, planner.weeks())["target"]
+    print(json.dumps(answer, default=str, indent=2) if args.json else target_text(answer))
     return 0
 
 

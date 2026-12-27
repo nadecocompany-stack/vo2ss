@@ -397,7 +397,7 @@ def test_without_power_or_pace_the_target_is_a_heart_rate(store):
 
 
 @pytest.mark.parametrize("sport", lib.SPORTS)
-@pytest.mark.parametrize("name", [k for k in lib.LEVEL if k not in ("rest", "strength")])
+@pytest.mark.parametrize("name", [k for k in lib.LEVEL if k not in ("rest", "strength", "test")])
 def test_every_session_fits_in_the_time(sport, name):
     built = [lib.build(sport, name, minutes) for minutes in range(5, 300)]
     assert built[0] is None and built[-1] is not None

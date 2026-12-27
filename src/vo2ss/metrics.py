@@ -180,6 +180,15 @@ class Metrics:
             found.append(Estimate(value, "estimate", best[1].day, "best 5 km run", hard))
         return found
 
+    def run_efforts(self, metres: int) -> list[tuple[float, date, bool | None]]:
+        """The best time over a distance in each run of the last 90 days, and if it was hard."""
+        first = self.today - timedelta(days=WINDOW_DAYS - 1)
+        return [
+            (seconds, w.day, self._was_hard(hr, w.day))
+            for seconds, w, hr in self._efforts.get(("best_run_flat", metres), [])
+            if w.day >= first
+        ]
+
     # --- load
 
     def load(self, w: Workout) -> tuple[float, str]:

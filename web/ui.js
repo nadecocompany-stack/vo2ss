@@ -133,6 +133,25 @@ export function dialog(title, fill) {
   return box;
 }
 
+/** A window with a few inputs. It stays open while something is not right. */
+export function add(name, inputs, send, done) {
+  dialog(name, (close) => {
+    const wrong = h("p.wrong", { role: "alert" });
+    return [
+      ...inputs,
+      wrong,
+      h("div.actions", {}, button("Save", async () => {
+        const answer = await send();
+        if (answer.error) wrong.textContent = capital(answer.error);
+        else {
+          close();
+          done();
+        }
+      }, { class: "main" })),
+    ];
+  });
+}
+
 let hiding;
 export function say(text, action) {
   const place = $("#say");
