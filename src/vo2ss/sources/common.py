@@ -53,7 +53,7 @@ class Result:
 def open_zip(data) -> zipfile.ZipFile:
     try:
         return zipfile.ZipFile(io.BytesIO(data) if isinstance(data, bytes) else data)
-    except zipfile.BadZipFile as error:
+    except Exception as error:  # a damaged ZIP can fail in many ways
         raise FileProblem("Damaged ZIP file") from error
 
 
@@ -67,7 +67,7 @@ def zip_activities(archive: zipfile.ZipFile, result: Result) -> Iterator[tuple[s
             continue
         try:
             yield info.filename, archive.read(info)
-        except (zipfile.BadZipFile, RuntimeError, OSError):
+        except Exception:  # damaged, locked, or packed in a way we cannot read
             result.skipped.append(f"{info.filename}: Damaged or locked in the ZIP")
 
 

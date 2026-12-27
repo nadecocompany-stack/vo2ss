@@ -45,6 +45,9 @@ export function ask(name, args = {}) {
   });
 }
 
+/** Stops Python at once, so it cannot save anything any more. */
+const quit = () => worker?.terminate();
+
 // --- pages
 
 const place = $("#page");
@@ -84,7 +87,7 @@ export async function show({ stay = false } = {}) {
   const wait = started ? 0 : setTimeout(() => turn === shown && place.replaceChildren(starting), 300);
   if (!started && !stay) dress(null);
   try {
-    page = await PAGES[name]({ ask, show, sync, importFiles });
+    page = await PAGES[name]({ ask, show, sync, importFiles, quit });
   } catch (problem) {
     page = trouble(problem);
   }
@@ -133,17 +136,20 @@ export async function sync({ quiet = false } = {}) {
   let answer = null;
   try {
     const [garmin, intervals] = await Promise.all([keep.get("garmin"), keep.get("intervals")]);
-    const all = [];
-    if (garmin) all.push([ask("sync_garmin", garmin), "Garmin"]);
     if (garmin || intervals) {
       busy.hidden = false;
       busy.textContent = "Looking for new data";
     }
-    if (garmin) answer = await follow(...all[0]);
-    if (intervals && !answer?.error) {
-      const more = await follow(ask("sync_intervals", intervals), "intervals.icu");
-      answer = answer ? { ...more, added: more.added + answer.added, notes: [...answer.notes, ...(more.notes ?? [])] } : more;
-    }
+    // A problem with one does not keep out the data of the other.
+    const answers = [];
+    if (garmin) answers.push(await follow(ask("sync_garmin", garmin), "Garmin"));
+    if (intervals) answers.push(await follow(ask("sync_intervals", intervals), "intervals.icu"));
+    if (answers.length)
+      answer = {
+        added: answers.reduce((sum, one) => sum + (one.added ?? 0), 0),
+        notes: answers.flatMap((one) => one.notes ?? []),
+        error: answers.find((one) => one.error)?.error,
+      };
     if (answer && !answer.error) await keep.put("synced", Date.now());
     tell(answer, quiet);
   } catch (problem) {
@@ -170,7 +176,7 @@ export async function importFiles(files) {
     for (const file of files) {
       busy.hidden = false;
       busy.textContent = `Reading ${file.name}`;
-      const answer = await follow(ask("import_file", { file }), "Reading", 0);
+      const answer = await follow(ask("import_file", { file }), "Reading", 0).catch((problem) => ({ error: problem.message }));
       if (answer.error) sum.errors.push(`${file.name}: ${answer.error}`);
       else {
         for (const key of ["added", "known", "skipped_count"]) sum[key] += answer[key];
@@ -247,7 +253,7 @@ async function start() {
   offline();
   if (known && (garmin || intervals) && navigator.onLine && Date.now() - (synced ?? 0) > SYNC_AFTER_MS) {
     const answer = await sync({ quiet: true });
-    if (answer && !answer.error) show({ stay: true });
+    if (answer && (!answer.error || answer.added)) show({ stay: true });
   }
 }
 

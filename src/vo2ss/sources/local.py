@@ -8,7 +8,7 @@ import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 
-from ..files import FileProblem, is_activity_file
+from ..files import MAX_BYTES, FileProblem, is_activity_file
 from ..store import Store
 from .common import Result, SourceProblem, open_zip, zip_activities
 
@@ -61,9 +61,14 @@ def _import_zip(store: Store, path: Path, result: Result) -> Iterator[None]:
 
 def _strava_list(archive: zipfile.ZipFile) -> dict[str, tuple[str, str]]:
     """File name to activity number and sport. Empty if the headers are not in English."""
-    text = archive.read("activities.csv").decode("utf-8-sig", errors="replace")
-    return {
-        row["Filename"]: (row["Activity ID"], row.get("Activity Type") or "")
-        for row in csv.DictReader(io.StringIO(text))
-        if row.get("Filename") and row.get("Activity ID")
-    }
+    if archive.getinfo("activities.csv").file_size > MAX_BYTES:
+        return {}
+    try:
+        text = archive.read("activities.csv").decode("utf-8-sig", errors="replace")
+        return {
+            row["Filename"]: (row["Activity ID"], row.get("Activity Type") or "")
+            for row in csv.DictReader(io.StringIO(text))
+            if row.get("Filename") and row.get("Activity ID")
+        }
+    except Exception:  # the workouts can still be read without this list
+        return {}

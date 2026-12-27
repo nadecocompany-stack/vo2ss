@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
+from copy import copy
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from statistics import median
@@ -47,6 +48,11 @@ class Workout:
     summary: dict
 
 
+# What the plan is made of. A change in these counts from the day it was told.
+PLAN_DETAILS = {"sports", "time", "days_per_week", "goal", "level", "safety", "feeling"}
+PLAN_DETAILS |= {"races", "away", "fixed", "target"}
+
+
 class Metrics:
     def __init__(self, store: Store, today: date | None = None) -> None:
         self.today, self.store = today or date.today(), store
@@ -58,6 +64,23 @@ class Metrics:
         ]
         self.profile = store.profile_history()
         self.health: dict[str, Series] = load_health(store)
+        self._index()
+
+    def as_of(self, day: date, *, told: date, morning: bool = False) -> Metrics:
+        """The same data as it was on a day, or on its morning, without reading it all again."""
+        then = copy(self)
+        then.today = day
+        last = day - timedelta(days=1) if morning else day
+        then.workouts = [w for w in self.workouts if w.day <= last]
+        then.profile = {}
+        for key, history in self.profile.items():
+            kept = [v for v in history if v[0] <= told] if key in PLAN_DETAILS else history
+            if kept:
+                then.profile[key] = kept
+        then._index()
+        return then
+
+    def _index(self) -> None:
         self.hr_peak = max((w.summary.get("hr_peak", 0) for w in self.workouts), default=0)
         # Efforts per kind and length, by day, so a window is found without reading everything.
         self._efforts: dict[tuple[str, int], list] = defaultdict(list)

@@ -8,6 +8,7 @@ import make
 import pytest
 import test_plan as T
 
+from vo2ss.sources.common import SourceProblem
 from vo2ss.webapp import ACTIONS, WebApp
 
 TODAY = T.TODAY
@@ -245,3 +246,65 @@ def test_calendar_starts_with_the_session_of_today(app):
     sessions = [s for w in ask(app, "plan", weeks=1)["weeks"] for s in w["sessions"]]
     assert sessions[0]["day"] == str(TODAY)
     assert events(ask(app, "calendar", weeks=1)["text"])[0]["DTSTART"][:8] == f"{TODAY:%Y%m%d}"
+
+
+def test_a_week_that_went_differently(app):
+    ready(app)
+    app.fixed_today = date(2026, 12, 7)
+    planned = {s["day"]: s for s in ask(app, "plan")["weeks"][0]["sessions"]}
+    first = min(planned)
+    app.fixed_today = date.fromisoformat(first) + timedelta(days=1)
+    plan, today = ask(app, "plan"), ask(app, "today")
+    missed = next(d for d in plan["followed"] if d["day"] == first)
+    assert missed["planned"] and missed["text"].startswith("Nothing came in")
+    # Today only tells about yesterday, and only if it changed something.
+    assert today["changed"] == [d for d in plan["followed"] if d["change"] and d["day"] == first]
+    ask(app, "feel", state="ill")
+    assert ask(app, "today")["changed"] == []
+
+
+def test_workouts_before_the_first_questions(app):
+    """Somebody can connect a watch first, and tell the sports later."""
+    T.train(app.store, TODAY - timedelta(days=1), "run", ((2400, 0.75),))
+    assert ask(app, "today")["changed"] == []
+    assert "error" in ask(app, "plan")
+
+
+@pytest.mark.parametrize("status, kind", [(429, "slow"), (403, "refused"), (404, "nothing")])
+def test_garmin_refuses_the_first_question(app, status, kind):
+    class Answer:
+        ok, status_code = False, status
+
+        def json(self):
+            return {"error": kind, "message": "x"}
+
+    class Session:
+        def get(self, *_, **__):
+            return Answer()
+
+    with pytest.raises(SourceProblem):
+        app.sync_garmin("https://a.example", "password", session=Session())
+
+
+@pytest.mark.parametrize("strange", ["x", -1, [None], {"a": None}, True, {"calendarDate": 3}])
+def test_a_new_form_of_health_data_does_not_lock_anybody_out(app, strange):
+    ready(app)
+    day = {"calendarDate": str(TODAY), "summaryDate": str(TODAY), "id": str(TODAY)}
+    parts = ("heartRate", "movement", "sleepScores", "latestWeight", "sleepTimeSeconds")
+    parts += ("sleepSecs", "stress", "calories", "intensityMinutes")
+    broken = day | dict.fromkeys(parts, strange)
+    for kind in ("sleep", "hrv", "summary", "weight", "vo2max", "wellness", "heart_avg"):
+        app.store.save_health(kind, "2026-11", strange, TODAY)
+        app.store.save_health(kind, "2026-12", [broken], TODAY)
+    for page in ("today", "plan", "progress", "settings"):
+        assert "error" not in ask(app, page)
+
+
+def test_a_strange_name_adds_no_lines_to_the_calendar(app):
+    ready(app)
+    app.fixed_today = date.today()
+    day = date.today() + timedelta(days=10)
+    ask(app, "race", name="Run\r\nATTENDEE:mailto:a@example.com\rX", day=str(day), km="10")
+    lines = re.split(r"[\r\n]+", ask(app, "calendar")["text"])
+    assert any("mailto" in line for line in lines)
+    assert not any(line.startswith(("ATTENDEE", "X;", "X\\")) or line == "X" for line in lines)

@@ -49,12 +49,14 @@ function madeUpGarmin(folder) {
   };
 }
 
-export async function serveGarmin(folder, port, origin, password) {
+/** "slow" is how long every answer takes, in milliseconds. */
+export async function serveGarmin(folder, port, origin, password, slow = 0) {
   const { default: worker } = await import("../../server/src/index.js");
   globalThis.fetch = madeUpGarmin(folder);
   const env = { GARMIN_KEY: "made-up-key", PASSWORD: password, APP_ORIGIN: origin };
   const server = createServer(async (request, response) => {
     const answer = await worker.fetch(new Request(`http://localhost:${port}${request.url}`, { method: request.method, headers: request.headers }), env);
+    if (slow) await new Promise((done) => setTimeout(done, slow));
     response.writeHead(answer.status, Object.fromEntries(answer.headers));
     response.end(Buffer.from(await answer.arrayBuffer()));
   });

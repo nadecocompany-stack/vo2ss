@@ -11,6 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[2] / "tests"))
 import make
 
+from vo2ss.store import Store
+from vo2ss.webapp import WebApp
+
 folder = Path(sys.argv[1])
 today = date.today()
 files, listed = {}, []
@@ -57,3 +60,28 @@ health = {
     for n, day in enumerate(days)
 }
 (folder / "garmin.json").write_text(json.dumps({"activities": listed, "health": health}))
+
+# A week that did not go as planned, as the pages get it on Thursday: Monday easy as planned, the
+# hard Tuesday missed, and on Wednesday an easy run.
+monday = date(2026, 11, 30)
+with Store(folder / "week.db") as store:
+    store.set_profile(
+        on=monday - timedelta(days=90),
+        threshold_pace=280,
+        max_hr=190,
+        safety={"symptoms": False, "disease": False, "cleared": False},
+        sports=["run"],
+        time=dict.fromkeys(("mon", "tue", "wed", "thu", "fri", "sat", "sun"), 60),
+        days_per_week=5,
+    )
+    easy, hard = ((2700, 0.75),), ((900, 0.75), (1440, 0.98), (600, 0.75))
+    normal = {0: easy, 1: hard, 3: easy, 4: hard, 6: ((4200, 0.75),)}
+    past = [(-7 * week + n, parts) for week in range(1, 11) for n, parts in normal.items()]
+    for n, parts in [*(p for p in past if not -14 <= p[0] < -7), (0, easy), (2, easy)]:
+        beats = lambda part: round(167 * (0.83 + (part - 0.77) * 0.72))  # noqa: E731
+        make.workout(
+            store, monday + timedelta(days=n), sport="run", parts=parts, top=3.571, hr=beats
+        )
+pages = WebApp(folder / "week.db", today=monday + timedelta(days=3))
+answers = {name: json.loads(pages.call(name)) for name in ("settings", "plan", "today")}
+(folder / "week.json").write_text(json.dumps(answers))

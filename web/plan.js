@@ -9,25 +9,27 @@ const steps = (session) =>
 
 const title = (session) => (session.sport && session.sport !== "strength" && !session.title.toLowerCase().includes(session.sport) ? `${session.title}, ${session.sport}` : session.title);
 
-function dayRow(week, day, now) {
+function dayRow(week, day, now, followed) {
   const done = week.done.filter((d) => d.day === day);
   const sessions = week.sessions.filter((d) => d.day === day && d.kind !== "rest");
   const events = week.events.filter((e) => e.day === day);
+  const how = followed.find((d) => d.day === day);
   const inside = [
     ...done.map((d) => h("p.plainrow", {}, `Done: ${(SPORTS[d.sport] ?? d.sport).toLowerCase()}, ${Math.round(d.minutes)} min`, h("span.soft", {}, d.kind))),
     ...events.map((e) => h("p.plainrow", {}, e.what)),
     ...(done.length ? [] : sessions.map((x) => h("details", {}, h("summary", {}, title(x), h("span.amount", {}, x.title.endsWith(`${x.minutes} min`) ? "" : `${x.minutes} min`)), steps(x)))),
-  ];
+    how ? h("p.went", {}, how.planned ? h("span", {}, `Planned: ${how.planned}. `) : null, how.text) : null,
+  ].filter(Boolean);
   return h("li.day", { "aria-current": day === now ? "date" : null }, h("span", {}, `${weekday(day)} ${Number(day.slice(8))}`), h("div", {}, inside.length ? inside : h("p.plainrow.soft", {}, day < now ? "–" : "Rest")));
 }
 
-const weekBlock = (week, now) =>
+const weekBlock = (week, now, followed) =>
   h(
     "section.week",
     {},
     h("header", {}, h("h3", {}, `${shortDay(week.monday)} to ${shortDay(addDays(week.monday, 6))}`), h("p.mono.soft", {}, `${capital(week.phase)}, ${hours(week.minutes / 60)} h`)),
     h("p.soft", {}, week.why),
-    h("ol", {}, [...Array(7).keys()].map((n) => dayRow(week, addDays(week.monday, n), now))),
+    h("ol", {}, [...Array(7).keys()].map((n) => dayRow(week, addDays(week.monday, n), now, followed))),
   );
 
 function toCalendar(ask, weeks) {
@@ -119,7 +121,7 @@ export async function plan({ ask, show }) {
       ...data.warnings.map((text) => h("p.line", {}, text)),
       h("div.actions", {}, button("Add to calendar", () => toCalendar(ask, weeks), { class: "main" })),
       data.target ? goal(ask, data.target, again) : noGoal(ask, again),
-      h("div.part", {}, data.weeks.map((week) => weekBlock(week, now)), data.more ? button("Show more weeks", () => ((weeks = Math.min(30, weeks + 4)), draw())) : null),
+      h("div.part", {}, data.weeks.map((week) => weekBlock(week, now, data.followed)), data.more ? button("Show more weeks", () => ((weeks = Math.min(30, weeks + 4)), draw())) : null),
       around(ask, profile, again, now),
       section("What it is built on", null, h("ul.list", {}, data.basis.map((text) => h("li", {}, text)))),
     );

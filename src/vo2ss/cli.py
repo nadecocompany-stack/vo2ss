@@ -30,6 +30,9 @@ from .details import (
     week,
 )
 from .duplicates import refresh_duplicates
+from .followed import as_json as followed_json
+from .followed import as_text as followed_text
+from .followed import followed, remember
 from .keys import WHERE, KeyMissing, load_key, save_key
 from .library import SPORTS
 from .metrics import Metrics
@@ -241,16 +244,20 @@ def _setup(args) -> int:
 
 def _plan(args) -> int:
     with Store() as store:
+        metrics = Metrics(store)
+        remember(metrics)
         try:
-            planner = Planner(Metrics(store))
+            planner = Planner(metrics)
         except NotReady as problem:
             print(problem, file=sys.stderr)
             return 1
-        weeks = planner.weeks(args.weeks)
+        weeks, days = planner.weeks(args.weeks), followed(metrics)
         if args.json:
-            print(json.dumps(plan_json(planner, weeks), default=str, indent=2))
+            answer = plan_json(planner, weeks) | {"followed": followed_json(days)}
+            print(json.dumps(answer, default=str, indent=2))
         else:
             print(plan_text(planner, weeks))
+            print(followed_text(days), end="\n" if days else "")
     return 0
 
 
@@ -353,7 +360,9 @@ def _feel(args) -> int:
 
 def _today(args) -> int:
     with Store() as store:
-        advice = advice_for_today(store, Metrics(store), sport=args.sport, minutes=args.minutes)
+        metrics = Metrics(store)
+        remember(metrics)
+        advice = advice_for_today(store, metrics, sport=args.sport, minutes=args.minutes)
     if args.json:
         advice["reasons"] = [asdict(reason) for reason in advice["reasons"]]
         print(json.dumps(advice, default=str, indent=2))

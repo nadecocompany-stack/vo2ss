@@ -60,6 +60,7 @@ DEFAULT_WEEKS, MOST_WEEKS = 4, 30
 SHORTEST = 20  # minutes. With less time there is no session on a day
 HARD_NEEDS = 40
 EASY_NEEDS = 30
+LONG_ENOUGH = 0.8  # of the planned minutes, before it counts as the long session of the week
 START_MINUTES = 75  # a first week: three times 25 minutes
 GROWTH = 1.10
 RECOVERY_WEEK, RECOVERY_FROM = 0.65, 180  # below 3 hours a week there is little to recover from
@@ -77,7 +78,7 @@ TEST_BEFORE_RACE = 14  # no test in the last two weeks: it takes more than it te
 STRENGTH_PER_WEEK, STRENGTH_MINUTES = 2, (20, 40)
 
 
-def _is_hard(kind: str) -> bool:
+def is_hard(kind: str) -> bool:
     return kind == "race" or LEVEL.get(kind, EASY) >= MODERATE
 
 
@@ -144,6 +145,8 @@ class Week:
     # Races, fixed activities and days away, with the words to show.
     events: dict[date, str] = field(default_factory=dict)
     why: str = ""
+    # Minutes for the longest hard, long and easy session, also per sport.
+    longest: dict = field(default_factory=dict)
 
     @property
     def sessions(self) -> list[Session]:
@@ -234,11 +237,12 @@ class Planner:
             if kind == "easy" and w.sport in lib.SPORTS:
                 plan = advised.get(w.day, {})
                 followed = plan.get("kind") == "long" and plan.get("sport") == w.sport
+                followed = followed and minutes >= LONG_ENOUGH * plan.get("minutes", 0)
                 if followed or (len(before) >= 3 and minutes >= 1.25 * median(before)):
                     kind = "long"
             if w.day in tests and w.sport == "run":
                 kind = "test"
-            work = self.advisor.work_minutes(w, minutes) if _is_hard(kind) else 0
+            work = self.advisor.work_minutes(w, minutes) if is_hard(kind) else 0
             history.append(Done(w.day, w.sport, kind, minutes, w.distance_m, work))
         return history
 
@@ -308,7 +312,7 @@ class Planner:
             due = max(due, last + timedelta(days=TEST_EVERY_DAYS))
         seconds = self.running.seconds(lib.TEST_M / 1000) if self.running else None
         seconds = seconds or lib.TEST_M / self.speed
-        hard = {d.day for d in history if _is_hard(d.kind)}
+        hard = {d.day for d in history if is_hard(d.kind)}
         big = hard | {d.day for d in history if d.kind == "long"}
         busy = {d.day for d in history}
         options = []
@@ -390,6 +394,8 @@ class Planner:
                 text = f"An easier week after {BUILD_WEEKS} full ones"
                 return "recovery", RECOVERY_WEEK, text
         text = "Building up by about 10%" if weeks else "A small start, to see what suits you"
+        if monday == self.monday and weeks and weeks[0] < usual / 2:
+            text = "Last week was a light one. This week goes on from the weeks before it"
         return "build", GROWTH, text
 
     def _tired(self) -> str | None:
@@ -458,7 +464,9 @@ class Planner:
     ) -> tuple[list[date], date | None, list[date]]:
         """The best training days, with a day for the long and for the hard sessions."""
         trained = {d.day for d in history}
-        hard_before = {d.day for d in history if _is_hard(d.kind)}
+        hard_before = {d.day for d in history if is_hard(d.kind)}
+        monday = min(days) - timedelta(days=min(days).weekday())
+        hard_now = {d for d in hard_before if d >= monday}
         most = HARD_PER_WEEK[self.level]
         may_be_hard = [
             d for d in days if self.free(d) >= HARD_NEEDS and not self._easy_day(d, history)
@@ -503,7 +511,10 @@ class Planner:
                         score = base + 100 * len(hard)
                         if long:
                             score += 60 + time[long] * 0.3
-                            score -= 15 * sum(abs((long - h).days) == 1 for h in hard)
+                            # Also next to one that is done, or the long one moves for no reason.
+                            score -= 15 * sum(
+                                abs((long - h).days) == 1 for h in hard_now | set(hard)
+                            )
                         if score > best_score:
                             best, best_score = (list(chosen), long, list(hard)), score
             if best[0]:
@@ -553,7 +564,7 @@ class Planner:
                 same = [
                     (day - d.day).days
                     for d in self._recent(history, day, 60, sport)
-                    if (d.kind == "long" if kind == "long" else _is_hard(d.kind))
+                    if (d.kind == "long" if kind == "long" else is_hard(d.kind))
                 ]
                 return min(same, default=61), len(self._recent(history, day, LEARNING_DAYS, sport))
 
@@ -609,14 +620,21 @@ class Planner:
             usual=0,
         )
 
-    def week(self, monday: date, history: list[Done]) -> Week:
-        """The plan for one week. Days before today, and today if it is done, are as they went."""
+    def _longest(self, monday: date, history: list[Done]) -> dict:
+        """How long each kind of session would be this week, had nothing been missed."""
+        return self.week(monday, [d for d in history if d.day < monday], whole=True).longest
+
+    def week(self, monday: date, history: list[Done], whole: bool = False) -> Week:
+        """The plan for one week. Days before today, and today if it is done, are as they went.
+
+        "whole" gives the week as it would be from Monday on, with nothing done yet.
+        """
         phase, factor, why = self._phase([d for d in history if d.day < monday], monday)
         week = Week(monday, phase, why=why)
         self._phases[monday] = phase
         sunday = monday + timedelta(days=6)
         week.done = [d for d in history if monday <= d.day <= sunday]
-        start = max(monday, self.today)
+        start = monday if whole else max(monday, self.today)
         if any(d.day == start for d in week.done):
             start += timedelta(days=1)
 
@@ -651,18 +669,21 @@ class Planner:
         if count <= 0 or phase == "away":
             return week
 
-        hard_done = sum(_is_hard(d.kind) for d in week.done) + bool(test)
+        hard_done = sum(is_hard(d.kind) for d in week.done) + bool(test)
         hard_most -= hard_done
         if not any(self._ready(s, sunday, before) for s in self.sports):
             hard_most = 0
         long_done = any(d.kind == "long" for d in week.done)
         target = self._usual(before, monday) * factor
         left = max(0, target - week.minutes)
+        # What was missed is not made up for by longer sessions later in the week.
+        most = self._longest(monday, before) if start > monday and not whole else {}
         for hard_count in range(max(0, hard_most), -1, -1):
             spread = self._spread(
                 days, count, hard_count, not long_done, history, test[0] if test else None
             )
-            filled = self._fill(spread, left, target, ceiling, phase, history) | extra
+            filled, week.longest = self._fill(spread, left, target, ceiling, phase, history, most)
+            filled |= extra
             week.days = dict(sorted(filled.items()))
             # Before a race the easy part shrinks and the hard part stays, so the share may rise.
             if (
@@ -676,8 +697,15 @@ class Planner:
         return week
 
     def _fill(
-        self, spread, left: float, target: float, ceiling: int, phase: str, history: list[Done]
-    ) -> dict:
+        self,
+        spread,
+        left: float,
+        target: float,
+        ceiling: int,
+        phase: str,
+        history: list[Done],
+        most: dict,
+    ) -> tuple[dict, dict]:
         """Give every chosen day a sport, a kind and a length."""
         chosen, long, hard = spread
         kinds = {d: "hard" if d in hard else "long" if d == long else "easy" for d in chosen}
@@ -707,8 +735,13 @@ class Planner:
                     grow = RUN_LIMIT if self._goal_on(day) == "long" else 1
                     low = max(low, min(longest * grow, target * MOST_IN_ONE))
             high = min(high, self.free(day))
+            high = min(high, most.get((sports[day], kinds[day]), most.get(kinds[day], high)))
             limits[day] = (min(low, high), high)
         minutes = _divide(left, share, limits)
+        longest: dict = {}
+        for day in chosen:
+            for key in (kinds[day], (sports[day], kinds[day])):
+                longest[key] = max(longest.get(key, 0), minutes[day])
 
         result, history = {}, list(history)
         for day in sorted(chosen):
@@ -720,7 +753,7 @@ class Planner:
             )
             if self._recent(history, day, 1) and kind == "easy":
                 last = self._recent(history, day, 1)[-1]
-                if _is_hard(last.kind):
+                if is_hard(last.kind):
                     why = "Easy, to recover from the day before"
             options = [kind, "easy", "recovery"]
             if kind == "long":
@@ -740,7 +773,7 @@ class Planner:
                 why = "Easy, because there is no room for a hard session yet"
             result[day] = [Planned(session, why)]
             history.append(self._as_done(day, session))
-        return result
+        return result, longest
 
     def _as_done(self, day: date, session: Session) -> Done:
         kind = {"short": "vo2max", "recovery": "easy"}.get(session.kind, session.kind)
@@ -919,8 +952,8 @@ def advice_for_today(
     except NotReady:
         planned = None
     advice = advise(metrics, sport=sport, minutes=minutes, planned=planned)
-    # Without heart rate, such as in the pool, this tells later what the workout was.
-    chosen = {name: advice["session"][name] for name in ("kind", "sport")}
+    # Later this tells what was planned, and in the pool, without heart rate, what it was.
+    chosen = {name: advice["session"][name] for name in ("kind", "sport", "title", "minutes")}
     if not any(w.day == metrics.today for w in metrics.workouts):
         store.set_profile(on=metrics.today, advised=chosen)
     return advice
@@ -939,7 +972,7 @@ def as_text(planner: Planner, weeks: list[Week], detailed: int = 2) -> str:
     if weeks[detailed:]:
         lines += ["", "After that"]
         for week in weeks[detailed:]:
-            hard = sum(_is_hard(s.kind) for s in week.sessions)
+            hard = sum(is_hard(s.kind) for s in week.sessions)
             long = next((s for s in week.sessions if s.kind == "long"), None)
             extra = [f"{hard} hard"] if hard else []
             extra += [long.title.lower()] if long else []

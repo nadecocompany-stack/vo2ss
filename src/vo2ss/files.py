@@ -7,6 +7,7 @@ import hashlib
 import io
 import math
 import warnings
+import zlib
 from datetime import UTC, datetime, timedelta
 from xml.etree import ElementTree
 
@@ -16,6 +17,7 @@ from .model import Activity, build_streams, sport_family
 
 MAX_BYTES = 200 * 1024 * 1024
 SUFFIXES = (".fit", ".gpx", ".tcx")
+YEARS = range(1990, 2101)  # outside these a clock was wrong
 
 
 class FileProblem(Exception):
@@ -30,6 +32,19 @@ def read_activity(
     data: bytes, name: str, *, source: str = "file", source_id: str | None = None
 ) -> list[Activity]:
     """Return the activities in one file. A multisport file holds more than one."""
+    try:
+        activities = _read(data, name, source, source_id)
+    except FileProblem:
+        raise
+    except Exception as error:
+        # A damaged file can break the readers anywhere, and must never stop the files after it.
+        raise FileProblem("Damaged file") from error
+    if any(a.start.year not in YEARS or a.end.year not in YEARS for a in activities):
+        raise FileProblem("The date in this file cannot be right")
+    return activities
+
+
+def _read(data: bytes, name: str, source: str, source_id: str | None) -> list[Activity]:
     source_id = source_id or hashlib.sha256(data).hexdigest()[:32]
     if data[:2] == b"\x1f\x8b":
         data = _gunzip(data)
@@ -51,7 +66,7 @@ def _gunzip(data: bytes) -> bytes:
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
             result = stream.read(MAX_BYTES + 1)
-    except (OSError, EOFError) as error:
+    except (OSError, EOFError, zlib.error) as error:
         raise FileProblem("Damaged .gz file") from error
     if len(result) > MAX_BYTES:
         raise FileProblem("File is too large")
@@ -80,7 +95,8 @@ def _read_fit(data: bytes, source: str, source_id: str) -> list[Activity]:
     activities = []
     for number, session in enumerate(sessions):
         start = _utc(_get(session, "start_time"))
-        duration = _get(session, "total_elapsed_time") or _get(session, "total_timer_time")
+        timer = _amount(session, "total_timer_time")
+        duration = _amount(session, "total_elapsed_time") or timer
         if start is None or not duration:
             continue
         end = start + timedelta(seconds=duration)
@@ -92,9 +108,9 @@ def _read_fit(data: bytes, source: str, source_id: str) -> list[Activity]:
                 sport=_fit_sport(session),
                 start=start,
                 duration_s=float(duration),
-                moving_s=_get(session, "total_timer_time"),
-                distance_m=_get(session, "total_distance"),
-                ascent_m=_get(session, "total_ascent"),
+                moving_s=timer,
+                distance_m=_amount(session, "total_distance"),
+                ascent_m=_amount(session, "total_ascent"),
                 streams=build_streams(points, start),
             )
         )
@@ -113,17 +129,23 @@ def _fit_sport(session) -> str:
 def _fit_point(frame) -> dict:
     return {
         "time": _utc(_get(frame, "timestamp")),
-        "hr": _get(frame, "heart_rate"),
-        "power": _get(frame, "power"),
-        "speed": _first(_get(frame, "enhanced_speed"), _get(frame, "speed")),
-        "distance": _get(frame, "distance"),
-        "altitude": _first(_get(frame, "enhanced_altitude"), _get(frame, "altitude")),
-        "cadence": _get(frame, "cadence"),
+        "hr": _amount(frame, "heart_rate"),
+        "power": _amount(frame, "power"),
+        "speed": _first(_amount(frame, "enhanced_speed"), _amount(frame, "speed")),
+        "distance": _amount(frame, "distance"),
+        "altitude": _first(_amount(frame, "enhanced_altitude"), _amount(frame, "altitude")),
+        "cadence": _amount(frame, "cadence"),
     }
 
 
 def _get(frame, field: str):
     return frame.get_value(field, fallback=None)
+
+
+def _amount(frame, field: str) -> float | None:
+    """A number, or None. A damaged file can hold a list or a word in the same place."""
+    value = _get(frame, field)
+    return value if isinstance(value, int | float) and math.isfinite(value) else None
 
 
 def _first(*values):

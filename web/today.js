@@ -126,6 +126,7 @@ export async function today({ ask, show, sync }) {
       ),
       h("p.line", {}, icon(sign), h("span", {}, first, h("span.soft", {}, more))),
       done.length ? h("p.line", {}, icon("trend"), h("span", {}, "Done today: ", h("span.soft", {}, done.map((w) => `${SPORTS[w.sport] ?? w.sport}, ${w.minutes} min${zones(w) ? ` (${zones(w)})` : ""}`).join("; ")))) : "",
+      ...data.changed.map((d) => h("p.line", {}, icon("why"), h("span", {}, `${d.day === advice.day ? "Today" : "Yesterday"}: `, h("span.soft", {}, `${d.text[0].toLowerCase()}${d.text.slice(1)}`)))),
       ...(!data.ready ? [h("div.actions", {}, h("a.btn.main", { href: "#settings" }, "Tell your sports and time"), h("p.note", {}, "Then you get a real plan. This advice is general."))] : []),
       ...(rest || !well ? [] : [workout(session)]),
       ...(well ? advice.also.map((s) => h("p.also", {}, `Also today: ${s.title.toLowerCase()}. `, h("span.soft", {}, capital(s.steps[0]?.effort ?? "")))) : []),

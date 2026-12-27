@@ -115,7 +115,7 @@ async function connect({ ask, sync, name, question, args, status, after }) {
   await keep.put("known", true); // so closing the app now does not start the questions again
   status.textContent = "Connected. The first time takes a few minutes. You can use the app meanwhile, but keep it open.";
   const done = await sync();
-  if (done && !done.error) status.textContent = `Connected. ${count(answer.added + done.added, "new workout")}.${done.notes?.length ? ` ${done.notes.join(" ")}` : ""}`;
+  if (done) status.textContent = [`Connected. ${count(answer.added + done.added, "new workout")}.`, ...done.notes, done.error].filter(Boolean).join(" ");
   after?.();
 }
 

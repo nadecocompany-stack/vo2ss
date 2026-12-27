@@ -58,6 +58,8 @@ def _steps(s: dict, why: str) -> str:
 def _text(text: str) -> str:
     for char in "\\;,":
         text = text.replace(char, "\\" + char)
+    # Other control characters, such as a carriage return, could start a line of their own.
+    text = "".join(char for char in text if char == "\n" or char.isprintable())
     return text.replace("\n", "\\n")
 
 

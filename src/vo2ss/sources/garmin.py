@@ -32,7 +32,7 @@ def connect() -> GarminPersonalApiClient:
         ) as authenticator:
             return GarminPersonalApiClient(authenticator.obtain_token(key).access_token)
     except (GarminPersonalApiError, requests.RequestException) as error:
-        raise SourceProblem(_explain(error)) from error
+        raise SourceProblem(explain(error)) from error
 
 
 def sync(
@@ -55,7 +55,7 @@ def steps(store: Store, client, result: Result, *, since: date, today: date) -> 
         yield from _fetch_averages(store, client, since, today, result)
     except (GarminPersonalApiError, requests.RequestException) as error:
         # Everything fetched so far is saved, so the next run continues from here.
-        result.notes.append(_explain(error))
+        result.notes.append(explain(error))
     except SourceProblem as problem:
         result.notes.append(str(problem))
 
@@ -160,7 +160,7 @@ def _average(answer: object) -> float | None:
     return round(sum(beats) / len(beats), 1) if len(beats) >= 360 else None
 
 
-def _explain(error: Exception) -> str:
+def explain(error: Exception) -> str:
     # Never show the raw answer: it may hold personal data.
     if isinstance(error, HttpError):
         if error.status_code in (401, 403):

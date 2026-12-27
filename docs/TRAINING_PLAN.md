@@ -18,7 +18,19 @@ and how much of your training was easy.
 ## It changes with you
 
 The app stores no plan. It makes the plan again each time, from what you really did. If you follow it, the
-week stays the same. If you miss a session, the rest of the week is not made harder to catch up.
+week stays the same. If you do something else, this happens:
+
+| What you do | What the plan does |
+|---|---|
+| You miss a hard or long session, or make it easy | It moves to a later day if that fits, with a day between hard sessions. Otherwise it drops out |
+| You go hard on an easy day | That counts, so a later hard session drops out |
+| You do the long session early | It counts, if it is at least 80% of the planned time |
+| You miss minutes | They are gone. No later session gets longer to make up for them |
+| You do little for a whole week | The next week goes on from the weeks before it, and says so |
+
+The Plan page and `vo2ss plan` show for each day of this week what was planned, how it went and what that changed. They
+make the plan of that morning again from the data until then. If nothing came in, that can also mean that your watch was
+not synced yet. The 80% and the other limits are **judgement**.
 
 `vo2ss today` gives the session from the plan. The [rules for today](ADVICE.md) can only make it easier, for
 example when your HRV is low or you are ill.

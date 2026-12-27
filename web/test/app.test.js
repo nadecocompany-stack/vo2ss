@@ -91,9 +91,9 @@ async function firstStart(page) {
   await heading(page, "Your data");
 }
 
-async function connectGarmin(page, password = PASSWORD) {
+async function connectGarmin(page, password = PASSWORD, address = GARMIN) {
   await page.getByText("Garmin, with your own server").click();
-  await page.getByLabel("Address of your server").fill(GARMIN);
+  await page.getByLabel("Address of your server").fill(address);
   await page.getByLabel("Password of your server").fill(password);
   await press(page, "Connect Garmin");
 }
@@ -275,6 +275,58 @@ test("whoever closes the app before the last question does not connect again", a
   await context.close();
 });
 
+test("a sync that still runs does not put deleted data back", async (test) => {
+  const { context, open } = await phone();
+  // A slow one, so it is still busy when everything is deleted.
+  const slow = await serveGarmin(folder, 8173, APP, PASSWORD, 300);
+  test.after(() => (slow.closeAllConnections(), slow.close()));
+  // Saving after the deletion is a matter of milliseconds, so look at the order: first stop, then delete.
+  await context.addInitScript(() => {
+    const note = (what) => sessionStorage.setItem("order", `${sessionStorage.getItem("order") ?? ""}${what} `);
+    const [stop, clear] = [Worker.prototype.terminate, IDBObjectStore.prototype.clear];
+    Worker.prototype.terminate = function () { note("stop"); return stop.call(this); };
+    IDBObjectStore.prototype.clear = function () { note("delete"); return clear.call(this); };
+  });
+  const page = await open();
+  await firstStart(page);
+  await connectGarmin(page, PASSWORD, "http://localhost:8173");
+  await page.getByText(/^Connected/).waitFor();
+  await page.evaluate(() => (location.hash = "#settings"));
+  await page.locator("#busy").waitFor(); // still fetching
+  await press(page, "Delete everything");
+  await press(page, "Delete everything on this device");
+  await page.getByText("Step 1 of 4").waitFor();
+  await page.waitForTimeout(2500);
+  const left = await page.evaluate(async () => {
+    const keep = await import("./keep.js");
+    return Promise.all(["garmin", "known", "synced"].map(keep.get)).then(async (all) => [...all, (await keep.get("db"))?.length ?? 0]);
+  });
+  assert.match(await page.evaluate(() => sessionStorage.getItem("order")), /^stop delete/);
+  assert.deepEqual(left.slice(0, 3), [undefined, undefined, undefined]);
+  assert.ok(left[3] < 100_000, `the database is empty again, not ${left[3]} bytes`);
+  await context.close();
+});
+
+test("a problem with Garmin does not keep the rides from MyWhoosh out", async () => {
+  const { context, open } = await phone();
+  const asked = [];
+  await context.route("https://intervals.icu/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, body: "[]" });
+  });
+  const page = await open();
+  await heading(page, "Your body, read line by line.");
+  await page.evaluate(async (address) => {
+    const keep = await import("./keep.js");
+    await keep.put("garmin", { address, password: "not-the-right-password", days: 90 });
+    await keep.put("intervals", { key: "made-up", everything: false, days: 90 });
+  }, GARMIN);
+  await page.reload();
+  await page.getByText("The password is not right").waitFor();
+  assert.ok(asked.some((url) => url.includes("/activities")));
+  await context.close();
+});
+
 test("dark or light stays, and every finding has a source", async () => {
   const { context, open, errors } = await phone();
   const page = await open();
@@ -291,6 +343,33 @@ test("dark or light stays, and every finding has a source", async () => {
   await page.reload();
   await heading(page, "What the research says");
   assert.equal((await look())[0], "light");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a week that went differently shows what was planned and what changed", async () => {
+  const { context, open, errors } = await phone();
+  const page = await open();
+  await heading(page, "Your body, read line by line.");
+  const answers = JSON.parse(readFileSync(join(folder, "week.json"), "utf8"));
+  // The app always works with the date of today, so these pages get a made-up week.
+  const show = (name) =>
+    page.evaluate(
+      async ([name, answers]) => {
+        const pages = await import(`./${name}.js`);
+        document.querySelector("main").replaceChildren(await pages[name]({ ask: async (question) => answers[question], show() {}, sync() {} }));
+      },
+      [name, answers],
+    );
+  await show("plan");
+  const days = page.locator(".week").first().locator(".day");
+  assert.match(await days.nth(0).innerText(), /Done: run, 45 min[^]*Planned: [^]*As planned\./);
+  assert.match(await days.nth(1).innerText(), /Planned: [^]*Nothing came in, so the hard session moves to Wednesday/);
+  assert.match(await days.nth(2).innerText(), /Easier than planned, so the hard session moves to/);
+  assert.equal(await page.locator(".went").count(), 3);
+  await show("today");
+  await page.getByText("Yesterday: easier than planned, so the hard session moves to").waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
   await context.close();
 });

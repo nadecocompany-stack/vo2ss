@@ -30,6 +30,8 @@ from .details import (
 )
 from .duplicates import refresh_duplicates
 from .export import as_markdown
+from .followed import as_json as followed_json
+from .followed import followed, remember
 from .ics import calendar
 from .library import SPORTS
 from .metrics import Metrics
@@ -86,9 +88,14 @@ class WebApp:
             sport = one_of(SPORTS)(sport)
         if minutes is not None:
             minutes = between(15, 600)(str(minutes))
+        remember(m)
         advice = advice_for_today(self.store, m, sport=sport, minutes=minutes)
         advice["reasons"] = [asdict(reason) for reason in advice["reasons"]]
         state = (m.told("feeling", m.today) or {}).get("state", "well")
+        yesterday = m.today - timedelta(days=1)
+        changed = (
+            [d for d in followed(m) if d.change and d.day >= yesterday] if state == "well" else []
+        )
         body = {name: latest(m.health[name], m.today) for name in BODY}
         if body["steps"]:
             body["steps"]["goal"] = m.health["steps_goal"].get(body["steps"]["day"])
@@ -99,12 +106,15 @@ class WebApp:
             "body": {name: value for name, value in body.items() if value},
             "done": [_workout(m, w) for w in m.workouts if w.day == m.today],
             "sports": [s for s in m.told("sports", m.today) or SPORTS if s in SPORTS],
+            "changed": followed_json(changed),
             "workouts": len(m.workouts),
             "ready": bool(m.told("sports", m.today) and m.told("time", m.today)),
         }
 
     def show_plan(self, weeks: int = 6) -> dict:
-        planner = Planner(self.metrics())
+        m = self.metrics()
+        remember(m)
+        planner = Planner(m)
         # The warnings look at every run before the race, so always work out the whole way there.
         whole = planner.weeks()
         asked = int(between(1, MOST_WEEKS)(str(weeks)))
@@ -112,7 +122,8 @@ class WebApp:
             whole = planner.weeks(asked)
         answer = plan_json(planner, whole)
         more = len(answer["weeks"]) > asked or asked < MOST_WEEKS
-        return answer | {"today": self.today, "weeks": answer["weeks"][:asked], "more": more}
+        answer |= {"today": self.today, "weeks": answer["weeks"][:asked], "more": more}
+        return answer | {"followed": followed_json(followed(m))}
 
     def show_progress(self, days: int = 90) -> dict:
         m = self.metrics()
@@ -230,14 +241,19 @@ class WebApp:
             raise ArgumentTypeError("Choose a time, such as 18:00") from None
         weeks = int(between(1, MOST_WEEKS)(str(weeks)))
         remind = None if remind is None else int(between(0, 1440)(str(remind)))
-        text = calendar(Planner(self.metrics()), weeks=weeks, at=start, remind=remind)
+        m = self.metrics()
+        remember(m)
+        text = calendar(Planner(m), weeks=weeks, at=start, remind=remind)
         return {"name": "vo2ss-plan.ics", "text": text}
 
     # --- getting data. A job runs in small steps, so the app stays usable.
 
     def sync_garmin(self, address: str, password: str, days: int = 180, session=None) -> dict:
         client = ServerClient(session or _session(), address, password)
-        client.check()
+        try:
+            client.check()
+        except garmin.HttpError as error:
+            raise SourceProblem(garmin.explain(error)) from error
         since = self.today - timedelta(days=int(between(1, 3650)(str(days))))
         return self._start(
             lambda r: garmin.steps(self.store, client, r, since=since, today=self.today)

@@ -20,10 +20,11 @@ export function privacy() {
   );
 }
 
-function wipe() {
+function wipe(quit) {
   dialog("Delete everything", () => {
     const go = button("Delete everything on this device", async () => {
       go.disabled = true;
+      quit(); // or a sync that still runs puts the data back
       await keep.clear();
       location.hash = "#welcome";
       location.reload();
@@ -46,7 +47,7 @@ async function storage() {
   return safe ? "Your browser promised to keep it." : "Your browser may clear it when you do not open the app for a while. Put the app on your home screen, and make a copy now and then.";
 }
 
-export async function settings({ ask, show, sync, importFiles }) {
+export async function settings({ ask, show, sync, importFiles, quit }) {
   const [data, garminKnown, intervalsKnown, room, version] = await Promise.all([ask("settings"), keep.get("garmin"), keep.get("intervals"), storage(), fetch("version.json").then((a) => a.json()).catch(() => ({}))]);
   if (data.error) throw new Error(data.error);
   const again = () => show({ stay: true });
@@ -91,7 +92,7 @@ export async function settings({ ask, show, sync, importFiles }) {
       null,
       privacy(),
       h("p.note", {}, `Your data is in this browser only. ${room}`),
-      h("div.actions", {}, button("Make a copy", async () => { const { bytes } = await ask("backup"); await giveFile(`vo2ss-${isoDay()}.db`, bytes, "application/octet-stream"); }), button("Put a copy back", () => restore.click()), restore, button("Delete everything", wipe)),
+      h("div.actions", {}, button("Make a copy", async () => { const { bytes } = await ask("backup"); await giveFile(`vo2ss-${isoDay()}.db`, bytes, "application/octet-stream"); }), button("Put a copy back", () => restore.click()), restore, button("Delete everything", () => wipe(quit))),
     ),
     section(
       "About VO-2SS",

@@ -58,7 +58,7 @@ def load_health(store: Store) -> dict[str, Series]:
         day, seconds = item.get("id"), item.get("sleepSecs")
         put("hrv", day, item.get("hrv"), 5, 300)
         put("resting_hr", day, item.get("restingHR"), 25, 120)
-        put("sleep_h", day, seconds and seconds / 3600, 1, 20)
+        put("sleep_h", day, _divided(seconds, 3600), 1, 20)
         put("sleep_score", day, item.get("sleepScore"), 1, 100)
         put("weight_kg", day, item.get("weight"), 30, 300)
         put("steps", day, item.get("steps"), MIN_STEPS, 200_000)
@@ -67,27 +67,28 @@ def load_health(store: Store) -> dict[str, Series]:
     for item in _items(store, "hrv", "hrvSummaries"):
         put("hrv", item.get("calendarDate"), item.get("lastNightAvg"), 5, 300)
     for item in _items(store, "summary", "data"):
-        beats = item.get("heartRate") or {}
+        beats = _part(item, "heartRate")
         put("resting_hr", item.get("calendarDate"), beats.get("restingValue"), 25, 120)
         put("highest_hr", item.get("calendarDate"), beats.get("maxValue"), 40, 230)
         _put_day(put, item)
     for answer in store.health("heart_avg"):
-        for day, value in answer.items():
+        for day, value in answer.items() if isinstance(answer, dict) else ():
             put("average_hr", day, value, 30, 200)
     for item in _items(store, "sleep"):
-        seconds = item.get("sleepTimeSeconds")
-        put("sleep_h", item.get("calendarDate"), seconds and seconds / 3600, 1, 20)
-        score = ((item.get("sleepScores") or {}).get("overall") or {}).get("value")
+        put(
+            "sleep_h", item.get("calendarDate"), _divided(item.get("sleepTimeSeconds"), 3600), 1, 20
+        )
+        score = _part(item, "sleepScores", "overall").get("value")
         put("sleep_score", item.get("calendarDate"), score, 1, 100)
-        deep, rem = item.get("deepSleepSeconds"), item.get("remSleepSeconds")
+        deep, rem = (_divided(item.get(f"{name}SleepSeconds"), 3600) for name in ("deep", "rem"))
         # Without any deep or REM sleep, the watch did not measure the stages.
-        put("deep_h", item.get("calendarDate"), deep and deep / 3600, 0.01, 12)
-        put("rem_h", item.get("calendarDate"), rem and rem / 3600, 0.01, 12)
+        put("deep_h", item.get("calendarDate"), deep, 0.01, 12)
+        put("rem_h", item.get("calendarDate"), rem, 0.01, 12)
         put("breathing", item.get("calendarDate"), item.get("averageRespirationValue"), 5, 40)
         put("bedtime", item.get("calendarDate"), _bedtime(item), -12, 12)
     for item in _items(store, "weight", "dailyWeightSummaries"):
-        grams = (item.get("latestWeight") or {}).get("weight")
-        put("weight_kg", item.get("summaryDate"), grams and grams / 1000, 30, 300)
+        kilos = _divided(_part(item, "latestWeight").get("weight"), 1000)
+        put("weight_kg", item.get("summaryDate"), kilos, 30, 300)
     for item in _items(store, "vo2max"):
         for part in (item.get("generic"), item.get("cycling")):
             if isinstance(part, dict):
@@ -98,17 +99,17 @@ def load_health(store: Store) -> dict[str, Series]:
 
 def _put_day(put, item: dict) -> None:
     """What the watch counted over a whole day."""
-    day, movement = item.get("calendarDate"), item.get("movement") or {}
-    steps, minutes = movement.get("steps") or {}, item.get("intensityMinutes") or {}
+    day, movement = item.get("calendarDate"), _part(item, "movement")
+    steps, minutes = _part(movement, "steps"), _part(item, "intensityMinutes")
     if not isinstance(steps.get("value"), int | float) or steps["value"] < MIN_STEPS:
         return  # Not worn. The zeros of such a day would pull every average down.
     put("steps", day, steps.get("value"), MIN_STEPS, 200_000)
     put("steps_goal", day, steps.get("goal"), 1, 200_000)
-    put("floors", day, (movement.get("floorsAscended") or {}).get("value"), 0, 2000)
-    put("active_kcal", day, (item.get("calories") or {}).get("burnedActive"), 0, 20_000)
-    put("stress", day, (item.get("stress") or {}).get("avgLevel"), 0, 100)
-    put("body_battery", day, (item.get("bodyBattery") or {}).get("maxValue"), 1, 100)
-    if minutes.get("moderate") is not None and minutes.get("vigorous") is not None:
+    put("floors", day, _part(movement, "floorsAscended").get("value"), 0, 2000)
+    put("active_kcal", day, _part(item, "calories").get("burnedActive"), 0, 20_000)
+    put("stress", day, _part(item, "stress").get("avgLevel"), 0, 100)
+    put("body_battery", day, _part(item, "bodyBattery").get("maxValue"), 1, 100)
+    if all(isinstance(minutes.get(kind), int | float) for kind in ("moderate", "vigorous")):
         # Garmin and the health guidelines count a vigorous minute double.
         put("intensity_min", day, minutes["moderate"] + 2 * minutes["vigorous"], 0, 2880)
 
@@ -122,6 +123,17 @@ def _bedtime(item: dict) -> float | None:
     except (KeyError, TypeError, ValueError, OverflowError, OSError):
         return None
     return (asleep - midnight).total_seconds() / 3600
+
+
+def _part(item: dict, *names: str) -> dict:
+    """A part inside an answer. Empty if Garmin sent something else there."""
+    for name in names:
+        item = item.get(name) if isinstance(item, dict) else None
+    return item if isinstance(item, dict) else {}
+
+
+def _divided(value: object, by: int) -> float | None:
+    return value / by if isinstance(value, int | float) else None
 
 
 def _items(store: Store, kind: str, key: str | None = None) -> Iterator[dict]:

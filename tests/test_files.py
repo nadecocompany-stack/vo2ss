@@ -5,6 +5,8 @@ import pytest
 
 from vo2ss.files import FileProblem, read_activity
 from vo2ss.model import sport_family
+from vo2ss.sources.local import import_path
+from vo2ss.store import Store
 
 
 def test_fit():
@@ -81,3 +83,43 @@ def test_bad_files_give_a_clear_problem(data, name):
 )
 def test_sport_names(name, family):
     assert sport_family(name) == family
+
+
+def damaged():
+    """Files that were cut off, changed or made to break a reader."""
+    fit = make.fit(start=make.START, seconds=60, sport=make.RUN)
+    point = '<trkpt lat="{}" lon="4.0"><time>{}</time></trkpt>'
+    gpx = "<gpx><trk><type>running</type><trkseg>{}</trkseg></trk></gpx>"
+    packed = bytearray(gzip.compress(fit))
+    packed[30] ^= 255
+    yield "cut.fit", fit[:-20]
+    yield "head.fit", fit[:13]
+    yield "changed.fit.gz", bytes(packed)
+    yield "place.gpx", gpx.format(point.format("5O.1", "2026-11-01T09:00:00Z") * 3).encode()
+    for year in ("9999-12-31", "0001-01-01"):
+        times = (f"{year}T00:00:00+14:00", f"{year}T23:59:00Z")
+        yield f"{year}.gpx", gpx.format("".join(point.format(50, t) for t in times)).encode()
+
+
+@pytest.mark.parametrize(
+    "name, data", list(damaged()), ids=lambda v: v if isinstance(v, str) else ""
+)
+def test_a_damaged_file_is_a_problem_and_not_a_crash(name, data):
+    with pytest.raises(FileProblem):
+        read_activity(data, name)
+
+
+def test_one_damaged_file_does_not_stop_the_others(tmp_path):
+    good = make.fit(start=make.START, seconds=60, sport=make.RUN)
+    whole = bytearray(make.zipped({"a.fit": good, "b.gpx": b"<gpx", "c.fit.gz": b"\x1f\x8bx"}))
+    path = tmp_path / "archive.zip"
+    path.write_bytes(whole)
+    with Store(tmp_path / "a.db") as store:
+        result = import_path(store, path)
+    assert result.added == 1 and len(result.skipped) == 2
+    # The same archive, damaged inside the first file.
+    at = whole.index(b"a.fit") + 60
+    whole[at : at + 20] = bytes(20)
+    path.write_bytes(whole)
+    with Store(tmp_path / "b.db") as store:
+        assert len(import_path(store, path).skipped) == 3
