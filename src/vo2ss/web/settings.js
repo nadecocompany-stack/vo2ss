@@ -1,5 +1,6 @@
 // Who you are, where your data comes from, and what happens with it.
 
+import * as keep from "./keep.js";
 import { files, garmin, health, intervals, person, training } from "./forms.js";
 import { button, count, dialog, fullDay, giveFile, h, isoDay, say, section } from "./ui.js";
 
@@ -24,6 +25,7 @@ function wipe(ask) {
     const go = button("Delete everything on this computer", async () => {
       go.disabled = true;
       await ask("delete_everything", { sure: true });
+      await keep.clear(); // roads and a ride that was not saved yet
       location.hash = "#welcome";
       location.reload();
     });

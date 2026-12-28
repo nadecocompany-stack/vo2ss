@@ -194,6 +194,8 @@ class Handler(BaseHTTPRequestHandler):
         elif name == "quit":
             self._json({})
             threading.Thread(target=self.server.shutdown).start()
+        elif name == "open_chrome":
+            self._json(open_in_chrome(self.server.server_address[1]))
         elif name in ("ai", "ai_model", "ai_ask"):
             self._ai(name, json.loads(args or b"{}"))
         elif name == "backup":
@@ -334,6 +336,26 @@ def prepare(port: int) -> bool:
 def show(port: int) -> None:
     # Behind the # it is not sent anywhere. The page keeps it and takes it out of the address.
     webbrowser.open(f"http://{HOST}:{port}/#key={app_key()}")
+
+
+def open_in_chrome(port: int) -> dict:
+    """For the Ride page: Safari and Firefox cannot talk to a trainer."""
+    if sys.platform != "darwin":
+        return {"error": "Make Chrome or Edge your usual browser, then open VO-2SS again"}
+    address = f"http://{HOST}:{port}/#key={app_key()}"
+    script = (
+        f'tell application id "com.google.Chrome"\nopen location "{address}"\nactivate\nend tell'
+    )
+    try:
+        # Given as input, so the secret does not show in the list of running programs.
+        done = subprocess.run(
+            ["osascript", "-"], input=script, text=True, capture_output=True, timeout=60
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        done = None
+    if done and not done.returncode:
+        return {}
+    return {"error": "Chrome did not open. Is it installed, and may VO-2SS control it?"}
 
 
 def run(port: int = PORT, browser: bool = True) -> None:

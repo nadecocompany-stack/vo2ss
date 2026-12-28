@@ -148,6 +148,7 @@ export async function today({ ask, show, sync }) {
               data.sports.map((sport) => h("option", { value: sport, selected: sport === state.sport }, SPORTS[sport])),
             )
           : null,
+        well && !rest && session.sport === "ride" ? h("a.btn", { href: "#ride" }, "Ride indoors") : null,
         well && !rest ? button("Other time", () => ((open = !open), draw()), { "aria-expanded": String(open) }) : null,
         button(well ? "I feel ill" : "I am well again", well ? feel : async () => (await ask("feel", { state: "well" }), show({ stay: true }))),
       ),

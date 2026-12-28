@@ -15,7 +15,7 @@ from dataclasses import asdict
 from datetime import date, time, timedelta
 from pathlib import Path
 
-from . import connections, report
+from . import connections, indoor, report
 from .brief import brief
 from .details import (
     CHECKS,
@@ -47,6 +47,7 @@ from .sources.common import Result, SourceProblem
 from .store import Store
 
 STEP_S = 0.5  # after this the screen gets a turn
+_OTHERS = ("easier", "harder")
 BODY = ("sleep_score", "sleep_h", "hrv", "resting_hr", "average_hr", "highest_hr")
 BODY += ("body_battery", "steps")
 # The rules name commands. On the screens these are places to go.
@@ -146,6 +147,33 @@ class WebApp:
         answer["workouts"] = [_workout(m, w) for w in reversed(recent)]
         answer["from"] = first
         return answer
+
+    def show_ride(self) -> dict:
+        """What a trainer needs: today's ride in watts, and how heavy and strong the person is."""
+        m = self.metrics()
+        planned = advice = advice_for_today(self.store, m)
+        if planned["session"]["sport"] != "ride":
+            advice = advice_for_today(self.store, m, sport="ride")
+        ftp = m.ftp(m.today)
+        watts = ftp.value if ftp and ftp.usable else None
+        rides = {}
+        for name, session in (("planned", advice["session"]), *((k, advice[k]) for k in _OTHERS)):
+            if session and session["sport"] == "ride" and session["steps"]:
+                steps = [
+                    s | {"watts": round(s["level"] * watts) if watts else None}
+                    for s in session["steps"]
+                ]
+                rides[name] = session | {"steps": steps}
+        return {
+            "rides": rides,
+            "today": planned["session"]["title"],
+            "is_planned": advice is planned,
+            "why": advice["reasons"][0].text if advice["reasons"] else None,
+            "state": (m.told("feeling", m.today) or {}).get("state", "well"),
+            "ftp": round(watts) if watts else None,
+            "weight": m.weight(m.today),
+            "training": indoor.offer(m, watts),
+        }
 
     def show_settings(self) -> dict:
         profile = {k: v for k, v in self.store.profile().items() if k != "advised"}
@@ -435,6 +463,7 @@ def _plain(text: str) -> str:
 ACTIONS = {
     "today": WebApp.show_today,
     "plan": WebApp.show_plan,
+    "ride": WebApp.show_ride,
     "progress": WebApp.show_progress,
     "settings": WebApp.show_settings,
     "save": WebApp.save,

@@ -26,7 +26,7 @@ vo2ss = "vo2ss.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vo2ss = ["web/*", "web/icons/*", "web/brand/*", "web/brand/*/*"]
+vo2ss = ["web/*", "web/icons/*", "web/ride/*", "web/brand/*", "web/brand/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

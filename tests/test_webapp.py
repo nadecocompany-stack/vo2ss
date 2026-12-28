@@ -392,3 +392,60 @@ def test_a_strange_name_adds_no_lines_to_the_calendar(app):
     lines = re.split(r"[\r\n]+", ask(app, "calendar")["text"])
     assert any("mailto" in line for line in lines)
     assert not any(line.startswith(("ATTENDEE", "X;", "X\\")) or line == "X" for line in lines)
+
+
+def test_a_ride_for_the_trainer(app):
+    empty = ask(app, "ride")
+    assert empty["ftp"] is None and empty["weight"] is None and empty["state"] == "well"
+    ready(app)
+    week = {"mon": 60, "sat": 90}
+    ask(app, "save", ftp_w="250", weight_kg="70", sports=["run", "ride"], time=week)
+    answer = ask(app, "ride")
+    assert answer["ftp"] == 250 and answer["weight"] == 70
+    assert answer["rides"]
+    for session in answer["rides"].values():
+        assert session["sport"] == "ride"
+        assert all(s["watts"] == round(s["level"] * 250) for s in session["steps"])
+
+
+def test_no_workout_for_the_trainer_when_ill(app):
+    ready(app)
+    ask(app, "feel", state="ill", fever=True)
+    answer = ask(app, "ride")
+    assert answer["rides"] == {} and answer["state"] == "ill"
+
+
+def test_training_to_choose(app):
+    ready(app)
+    ask(app, "safety", symptoms=False, disease=False)
+    ask(app, "save", ftp_w="250", weight_kg="70")
+    training = ask(app, "ride")["training"]
+    modules = {m["id"]: m for m in training["modules"]}
+    assert training["blocked"] is None
+    assert {m["group"] for m in modules.values()} == {"Roads", "Endurance", "Intervals", "FTP test"}
+    assert modules["mountain"]["road"] == "summit" and modules["mountain"]["steps"] == []
+    work = [s for s in modules["vo2max"]["steps"] if s["name"] == "work"]
+    assert len(work) == 5 and work[0]["watts"] == 285
+    assert all(s["watts"] is None for s in modules["sprints"]["steps"] if s["name"] == "work")
+    ramp = [s["watts"] for s in modules["ramp"]["steps"] if s["name"] == "ramp"]
+    assert ramp[:3] == [100, 120, 140]
+
+
+def test_a_ramp_test_without_knowing_the_ftp(app):
+    ask(app, "safety", symptoms=False, disease=False)
+    modules = {m["id"]: m for m in ask(app, "ride")["training"]["modules"]}
+    assert all(s["watts"] for s in modules["ramp"]["steps"])
+    assert all(s["watts"] is None for s in modules["vo2max"]["steps"])
+
+
+def test_health_decides_which_training_is_offered(app):
+    ready(app)
+    ask(app, "safety", symptoms=False, disease=True)
+    training = ask(app, "ride")["training"]
+    assert "doctor" in training["caution"]
+    assert {m["id"] for m in training["modules"]} == {"flat", "recovery", "endurance"}
+    ask(app, "safety", symptoms=True, disease=False)
+    assert ask(app, "ride")["training"]["modules"] == []
+    ask(app, "safety", symptoms=False, disease=False)
+    ask(app, "feel", state="ill")
+    assert ask(app, "ride")["training"]["blocked"].startswith("You are ill")

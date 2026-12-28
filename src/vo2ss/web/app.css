@@ -302,3 +302,71 @@ progress::-webkit-progress-bar{background:none}
 progress::-webkit-progress-value{background:var(--vo-ink)}
 progress::-moz-progress-bar{background:var(--vo-ink)}
 progress[hidden]{display:none}
+
+/* riding: before */
+.under{display:block;font-size:var(--vo-size-s)}
+.row{display:flex;gap:var(--vo-space-3)}
+.roads{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--vo-space-4)}
+.road-card{display:grid;gap:4px;text-align:left;padding:16px 16px 14px;color:var(--vo-ink-2);background:none;border:1px solid var(--vo-line-2);font:400 var(--vo-size-s)/1.5 var(--vo-font-sans);cursor:pointer}
+.road-card b{color:var(--vo-ink);font:400 var(--vo-size-l)/1.3 var(--vo-font-mono);letter-spacing:-.02em}
+.road-card:hover{border-color:var(--vo-ink-2)}
+.road-card[aria-pressed=true]{border-color:var(--vo-ink);box-shadow:inset 0 0 0 1px var(--vo-ink)}
+.road-card .profile{height:64px;margin:10px 0}
+.profile{display:block;width:100%;height:56px;overflow:visible}
+.profile path{fill:none;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.profile .under{display:inline;fill:var(--vo-ink);fill-opacity:.12}
+.profile .over{stroke:var(--vo-ink);stroke-width:1.25}
+.profile .point{stroke:var(--vo-signal);stroke-width:9;stroke-linecap:square}
+.ride-start{border-top:1px solid var(--vo-line);padding-top:var(--vo-space-5)}
+.ride-start .btn{min-width:180px}
+
+/* riding: the picture, with the numbers on top */
+html.riding{overflow:hidden}
+.ride-view{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:space-between;background:var(--vo-bg);color:var(--vo-ink);user-select:none;-webkit-user-select:none}
+.ride-view canvas.road{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ride-view.flat canvas.road{display:none}
+.ride-top,.ride-bottom{position:relative;padding:var(--vo-space-4)}
+.ride-top{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--vo-space-4);padding-top:calc(var(--vo-space-4) + env(safe-area-inset-top))}
+.ride-bottom{padding-top:0;padding-bottom:calc(var(--vo-space-3) + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgb(5 6 6/.72) 55%)}
+.ride-row{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--vo-space-4);margin-bottom:var(--vo-space-3)}
+.panel{display:flex;background:rgb(5 6 6/.74)}
+.number{padding:10px 18px 12px;min-width:112px}
+.number+.number{border-left:1px solid rgb(233 235 232/.14)}
+.number span,.gears span{display:block;font:400 var(--vo-size-xs)/1.4 var(--vo-font-mono);letter-spacing:var(--vo-tracking-label);text-transform:uppercase;color:var(--vo-ink-2)}
+.number b{font:400 clamp(24px,2.6vw,38px)/1.15 var(--vo-font-mono);letter-spacing:var(--vo-tracking-large);font-variant-numeric:tabular-nums}
+.number.now b{color:var(--vo-signal)}
+.ride-buttons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--vo-space-2)}
+.ride-buttons .btn{background:rgb(5 6 6/.74);border-color:rgb(233 235 232/.3)}
+.gears{display:flex;align-items:stretch;background:rgb(5 6 6/.74)}
+.gears p{padding:10px 14px;min-width:104px;text-align:center}
+.gears b{font:400 24px/1.2 var(--vo-font-mono)}
+.gears button,.ease button{min-width:52px;min-height:44px;background:none;border:0;color:var(--vo-ink);font:400 22px/1 var(--vo-font-mono);cursor:pointer}
+.gears button:hover,.ease button:hover{background:rgb(233 235 232/.12)}
+.message{position:relative;align-self:center;padding:14px 22px;background:rgb(5 6 6/.74);font:400 var(--vo-size-l)/1.4 var(--vo-font-mono)}
+.message:empty{visibility:hidden}
+.ride-bottom .small{min-height:18px;margin-top:6px;font:400 var(--vo-size-xs)/1.5 var(--vo-font-mono);color:var(--vo-ink-2)}
+.steps-now{flex-direction:column;width:min(460px,38vw);padding:12px 16px;gap:8px}
+.steps-now>div:not(.bars){display:flex;justify-content:space-between;align-items:center;gap:12px}
+.steps-now b{font:400 24px/1.2 var(--vo-font-mono);font-variant-numeric:tabular-nums}
+.steps-now .soft{font-size:var(--vo-size-s)}
+.bars{position:relative;display:flex;align-items:flex-end;gap:1px;height:30px}
+.bars span{flex:1 1 0;min-width:0;background:var(--vo-ink-2)}
+.bars i{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--vo-signal)}
+.ease{display:flex}
+.ease button{min-width:40px;min-height:36px;font-size:16px}
+@media(max-width:820px){
+  .ride-top{flex-wrap:wrap}
+  .steps-now{order:3;width:100%}
+  .ride-row{flex-direction:column;align-items:stretch}
+  .ride-row .panel{display:grid;grid-template-columns:repeat(3,1fr)}
+  .number{min-width:0;padding:8px 12px}
+  .gears{justify-content:space-between}
+  .ride-buttons .btn{min-height:44px;padding:0 12px}
+}
+/* with Ride there are seven pages, which is tight on the narrowest screens */
+@media(max-width:420px){.tabs a{font-size:10px}}
+.ride-chrome{margin:var(--vo-space-4) 0}
+.road-card .mono{color:var(--vo-ink)}
+#page h3+.roads{margin-top:var(--vo-space-3)}
+#page .roads+h3{margin-top:var(--vo-space-5)}
+.training>*+*{margin-top:var(--vo-space-4)}

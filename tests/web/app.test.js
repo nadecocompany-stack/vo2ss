@@ -479,7 +479,7 @@ test("it fits on a small screen", async (t) => {
   const page = await open();
   await firstStart(page);
   await press(page, "Show my overview");
-  for (const name of ["Today", "Plan", "Progress", "Ask", "Settings", "Home"]) {
+  for (const name of ["Today", "Plan", "Ride", "Progress", "Ask", "Settings", "Home"]) {
     await go(page, name);
     await page.locator(`nav a[aria-current=page]`, { hasText: name }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);

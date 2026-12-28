@@ -85,6 +85,13 @@ It follows your plan, unless your body needs something easier.
 - Ill or injured: `vo2ss feel ill` (add `--fever` if you have one), and later `vo2ss feel well`
 - Goals: `fitness`, `short` or `long` races, or `ftp`
 
+## Ride indoors
+
+The page Ride is for smart trainers with Bluetooth FTMS, such as the Van Rysel D500 and the Wahoo KICKR CORE 2.
+The trainer follows the hills or holds the power of a workout, and the ride is saved in your training data. Besides
+today's workout you can choose flat and mountain roads, endurance, intervals and two FTP tests.
+It needs Chrome or Edge. See [how it works](docs/RIDE.md).
+
 ## Ask about your training
 
 The page Ask answers questions about your own numbers, with an AI model that runs on your computer. Nothing you

@@ -4,6 +4,7 @@ import http.client
 import json
 import plistlib
 import stat
+import subprocess
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -172,3 +173,21 @@ def test_the_shortcut(tmp_path):
     (app / "Contents/Info.plist").write_text("something else")
     with pytest.raises(FileExistsError):
         shortcut.make(tmp_path)
+
+
+def test_the_ride_page_can_open_chrome(server, monkeypatch):
+    asked = []
+
+    def run(command, **how):
+        asked.append((command, how["input"]))
+        return subprocess.CompletedProcess(command, len(asked) - 1)  # fails the second time
+
+    monkeypatch.setattr(program.sys, "platform", "darwin")
+    monkeypatch.setattr(program.subprocess, "run", run)
+    assert json.loads(ask(server, "/api/open_chrome")[1]) == {}
+    command, script = asked[0]
+    assert "com.google.Chrome" in script and f"/#key={server.key}" in script
+    assert server.key not in " ".join(command)  # others can list the running programs
+    assert "Is it installed" in json.loads(ask(server, "/api/open_chrome")[1])["error"]
+    assert ask(server, "/api/open_chrome", Authorization=None)[0] == 401
+    assert len(asked) == 2
