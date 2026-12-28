@@ -370,3 +370,4 @@ html.riding{overflow:hidden}
 #page h3+.roads{margin-top:var(--vo-space-3)}
 #page .roads+h3{margin-top:var(--vo-space-5)}
 .training>*+*{margin-top:var(--vo-space-4)}
+@media(max-width:600px){td .under{white-space:normal;min-width:9em}}

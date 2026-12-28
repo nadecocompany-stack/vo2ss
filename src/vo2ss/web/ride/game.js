@@ -40,7 +40,7 @@ export class Ride {
     if (setup.pace) this.pace = { rider: new Rider({ weight: 72 }), distance: 7, before: 7, crank: 1, wheel: 0, side: 1.6, lean: 0 };
     const wind = (setup.wind ?? 0) / 3.6;
     this.wind = [wind * 0.8, wind * 0.6];
-    this.record = new Record({ name: road.name });
+    this.record = new Record({ name: [workout?.title, road.name].filter(Boolean).join(" on ") });
     this.hud = new Hud(this);
   }
 

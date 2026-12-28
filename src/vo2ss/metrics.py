@@ -46,6 +46,9 @@ class Workout:
     distance_m: float
     ascent_m: float
     summary: dict
+    name: str = ""
+    source: str = ""
+    average_power: float | None = None
 
 
 # What the plan is made of. A change in these counts from the day it was told.
@@ -391,10 +394,12 @@ class Metrics:
         )
         for name, key, estimate, show in checks:
             now = estimate(self.today)
-            # Only an effort that was surely hard may change anything.
-            if not now or not now.hard:
-                continue
             told = self.told(key, self.today)
+            # Only an effort that was surely hard may change anything. More watts than you
+            # thought you had are proof by themselves, also without a heart rate.
+            proof = key == "ftp_w" and told and now and now.hard is None
+            if not now or not (now.hard or proof):
+                continue
             if told:
                 told = 1000 / told if key == "threshold_pace" else told
                 if now.value >= told * 1.03:
@@ -429,4 +434,7 @@ def _workout(row, summary: dict) -> Workout:
         distance_m=row["distance_m"] or 0,
         ascent_m=row["ascent_m"] or 0,
         summary=summary,
+        name=row["name"] or "",
+        source=row["source"],
+        average_power=row["avg_power"],
     )

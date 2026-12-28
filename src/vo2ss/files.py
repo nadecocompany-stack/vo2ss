@@ -221,6 +221,7 @@ def _read_tcx(data: bytes, source: str, source_id: str) -> list[Activity]:
     activities = []
     for number, element in enumerate(found):
         points = []
+        notes = next((e.text for e in element if _tag(e) == "notes" and e.text), "").strip()
         for point in (e for e in element.iter() if _tag(e) == "trackpoint"):
             values = _values(point)
             points.append(
@@ -234,13 +235,18 @@ def _read_tcx(data: bytes, source: str, source_id: str) -> list[Activity]:
                     "distance": _number(values.get("distancemeters")),
                 }
             )
-        activities += _from_points(
+        found_here = _from_points(
             points,
             sport=sport_family(element.get("Sport")),
-            name="",
+            name=notes.split("\n")[0][:120],
             source=source,
             source_id=source_id if len(found) == 1 else f"{source_id}#{number + 1}",
         )
+        # Only our own rides say this. The height from a GPS jumps too much to add up.
+        climbed = next((e.text for e in element.iter() if _tag(e) == "climbed"), None)
+        for activity in found_here:
+            activity.ascent_m = _number(climbed)
+        activities += found_here
     return activities
 
 

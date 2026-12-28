@@ -52,7 +52,7 @@ export class Record {
     return (
       `<?xml version="1.0" encoding="UTF-8"?>\n<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Activities><Activity Sport="Biking">` +
       `<Id>${at(points[0][0])}</Id><Lap StartTime="${at(points[0][0])}"><TotalTimeSeconds>${sum.seconds}</TotalTimeSeconds><DistanceMeters>${sum.metres}</DistanceMeters>` +
-      `<Calories>${Math.round(sum.kj)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>\n${rows.join("\n")}\n</Track></Lap>` +
+      `<Calories>${Math.round(sum.kj)}</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>\n${rows.join("\n")}\n</Track><Extensions><Climbed xmlns="urn:vo2ss">${Math.round(sum.up)}</Climbed></Extensions></Lap>` +
       `<Notes>${xml(`${this.name}, indoors with VO-2SS`)}</Notes></Activity></Activities></TrainingCenterDatabase>\n`
     );
   }

@@ -40,7 +40,7 @@ from .library import SPORTS
 from .metrics import Metrics
 from .plan import MOST_WEEKS, WEEKDAYS, NotReady, Planner, advice_for_today
 from .plan import as_json as plan_json
-from .progress import facts, finished, records, trends
+from .progress import facts, finished, records, rides, trends
 from .recovery import latest
 from .sources import garmin, local, mywhoosh
 from .sources.common import Result, SourceProblem
@@ -147,6 +147,9 @@ class WebApp:
         answer["workouts"] = [_workout(m, w) for w in reversed(recent)]
         answer["from"] = first
         return answer
+
+    def show_rides(self) -> dict:
+        return rides(self.metrics())
 
     def show_ride(self) -> dict:
         """What a trainer needs: today's ride in watts, and how heavy and strong the person is."""
@@ -464,6 +467,7 @@ ACTIONS = {
     "today": WebApp.show_today,
     "plan": WebApp.show_plan,
     "ride": WebApp.show_ride,
+    "rides": WebApp.show_rides,
     "progress": WebApp.show_progress,
     "settings": WebApp.show_settings,
     "save": WebApp.save,

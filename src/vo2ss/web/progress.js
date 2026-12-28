@@ -1,6 +1,6 @@
 // How it is going: fitness, volume, best efforts, sleep and heart. And everything as a file for an AI.
 
-import { bars, colour, legend, lines, paceMarks, share } from "./charts.js";
+import { bars, colour, legend, lines, paceMarks, share, ticks } from "./charts.js";
 import { SPORTS, addDays, button, capital, choice, clock, count, dialog, field, fullDay, giveFile, h, hours, isoDay, pace, section, shortDay } from "./ui.js";
 
 const WORDS = { other: "Walk and other" };
@@ -45,7 +45,7 @@ const swimPace = (v) => clock(100 / v);
 /** What to say about the averages of a sport: name, how to show it, unit. */
 const AVERAGES = {
   run: { speed: ["Average pace", pace, " per km"], hr: ["Average heart rate", round, " bpm"], cadence: ["Steps per minute", round, ""], power: ["Average power", round, " W"] },
-  ride: { power: ["Average power", round, " W"], speed: ["Average speed", (v) => (v * 3.6).toFixed(1), " km/h"], hr: ["Average heart rate", round, " bpm"], cadence: ["Turns per minute", round, ""] },
+  ride: { average_power: ["Average power", round, " W"], power: ["Weighted power", round, " W"], speed: ["Average speed", (v) => (v * 3.6).toFixed(1), " km/h"], hr: ["Average heart rate", round, " bpm"], cadence: ["Turns per minute", round, ""] },
   swim: { speed: ["Average pace", swimPace, " per 100 m"], hr: ["Average heart rate", round, " bpm"] },
 };
 const RECORDS = {
@@ -84,7 +84,7 @@ function table(heads, rows) {
 }
 
 const tempo = (w) => {
-  if (w.sport === "ride") return w.power ? `${round(w.power)} W` : w.speed ? `${(w.speed * 3.6).toFixed(1)} km/h` : "–";
+  if (w.sport === "ride") return w.power ? `${round(w.average_power ?? w.power)} W` : w.speed ? `${(w.speed * 3.6).toFixed(1)} km/h` : "–";
   return w.speed > 0.3 ? (w.sport === "swim" ? `${swimPace(w.speed)} /100 m` : `${pace(w.speed)} /km`) : "–";
 };
 
@@ -96,6 +96,66 @@ function workouts(list) {
   };
   some(12);
   return root;
+}
+
+const kmh = (v) => (v * 3.6).toFixed(1);
+const PLACES = { garmin: "Garmin", strava: "Strava", mywhoosh: "MyWhoosh", intervals: "intervals.icu", file: "From a file" };
+const INDOORS = ", indoors with VO-2SS"; // how the Ride page ends the name of a ride
+/** The columns of the overview of rides: name, what to show, unit. */
+const OF_A_RIDE = [
+  ["Min", (r) => r.seconds / 60, round],
+  ["Km", (r) => r.km || null, km],
+  ["Km/h", (r) => r.speed, kmh],
+  ["Avg W", (r) => r.average_power ?? r.power, round],
+  ["Weighted", (r) => r.power, round],
+  ["20 min", (r) => r.best_20min, round],
+  ["5 s", (r) => r.best_5s, round],
+  ["rpm", (r) => r.cadence, round],
+  ["bpm", (r) => r.hr, round],
+  ["Climb", (r) => r.ascent_m || null, round],
+  ["Load", (r) => r.load, round],
+];
+const ORDERS = { new: ["Newest first", null], long: ["Longest first", (r) => r.km], fast: ["Fastest first", (r) => r.speed], strong: ["Most watts first", (r) => r.average_power ?? r.power], climb: ["Most climbing first", (r) => r.ascent_m] };
+
+function rideTotals({ month, year, ever }) {
+  const rows = [
+    ["Rides", (t) => t.count, round, ""], ["Distance", (t) => t.km || null, km, " km"], ["Time", (t) => t.hours, hours, " h"], ["Climbing", (t) => t.ascent_m || null, round, " m"],
+    ["Average speed", (t) => t.speed, kmh, " km/h"], ["Average power", (t) => t.average_power, round, " W"], ["Weighted power", (t) => t.power, round, " W"],
+    ["Turns per minute", (t) => t.cadence, round, ""], ["Average heart rate", (t) => t.hr, round, " bpm"], ["Longest", (t) => t.longest_km || null, km, " km"], ["Load", (t) => t.load, round, ""],
+  ];
+  const words = (value, show, unit) => (value === undefined || value === null ? "–" : `${show(value)}${unit}`);
+  return table([["Rides"], ["4 weeks", true], ["This year", true], ["Ever", true]], rows.filter(([, find]) => (find(ever) ?? null) !== null).map(([name, find, show, unit]) => [name, ...[month, year, ever].map((t) => words(t ? find(t) : null, show, unit))]));
+}
+
+function rideList(list) {
+  const root = h("div");
+  let many = 25;
+  const draw = () => {
+    const by = ORDERS[order][1];
+    const sorted = by ? [...list].sort((a, b) => (by(b) ?? 0) - (by(a) ?? 0)) : list;
+    // A column that is empty for every ride only takes space.
+    const columns = OF_A_RIDE.filter(([, find]) => list.some((r) => (find(r) ?? null) !== null));
+    const rows = sorted.slice(0, many).map((r) => {
+      const indoors = r.name.endsWith(INDOORS);
+      const from = indoors ? "indoors" : (PLACES[r.source] ?? "");
+      const name = indoors ? r.name.slice(0, -INDOORS.length) : r.name;
+      return [h("span", {}, fullDay(r.day), h("span.soft.under", {}, [name, from].filter(Boolean).join(", "))), ...columns.map(([, find, show]) => ((find(r) ?? null) === null ? "–" : show(find(r))))];
+    });
+    root.replaceChildren(table([["Ride"], ...columns.map(([name]) => [name, true])], rows), many < list.length ? h("div.actions", {}, button("Show all", () => ((many = list.length), draw()))) : "");
+  };
+  draw();
+  const pick = h("select.sport", { "aria-label": "Order", onchange: (e) => ((order = e.target.value), draw()) }, Object.entries(ORDERS).map(([key, [name]]) => h("option", { value: key, selected: key === order }, name)));
+  return [h("div.pick", {}, pick), root];
+}
+
+function allRides(data) {
+  if (!data.rides.length) return [h("p.soft", {}, "No rides yet. Ride indoors on the Ride page, or connect Garmin in Settings."), h("div.actions", {}, h("a.btn.main", { href: "#ride" }, "Ride indoors"))];
+  const charts = trendCharts("ride", data.trends, data);
+  return [
+    section("All together", null, rideTotals(data.totals), h("p.note", {}, "Every ride counts, also without a heart rate. A ride without some number is only left out of the average of that number. Weighted power counts hard parts for more, because they cost more.")),
+    charts.length ? section("The last year", "Each dot is a ride, the line is 4 weeks", h("div.columns", {}, charts)) : "",
+    section("Every ride", String(data.rides.length), rideList(data.rides), h("p.note", {}, "Avg W is the plain average, and Weighted counts hard parts for more. 20 min and 5 s are your most watts over that time. rpm is turns of the pedals per minute, bpm is your heart rate.")),
+  ];
 }
 
 /** This period next to the one before it. rows: [name, now, before, show, unit] */
@@ -145,7 +205,7 @@ function trendCharts(sport, found, data) {
     .filter(([key]) => found[key])
     .map(([key, [name, show, unit]]) => {
       const metres = sport === "swim" ? 100 : 1000;
-      const marks = key === "speed" && sport !== "ride" ? (a, b) => paceMarks(a, b, metres) : undefined;
+      const marks = key !== "speed" ? undefined : sport === "ride" ? (a, b) => ticks(a * 3.6, b * 3.6, 3).map((v) => v / 3.6) : (a, b) => paceMarks(a, b, metres);
       const { points, average } = found[key];
       return h("div", {}, h("h3.label", {}, name), lines({ label: `${name} of every ${sport}, with the average of 4 weeks`, from: data.from, to: data.today, show, unit, marks, gap: 28, height: 150, series: [{ name: "4 weeks", colour: "var(--vo-ink)", points: average }, { name: "That day", colour: "var(--vo-ink-3)", points, dots: true }] }));
     });
@@ -242,11 +302,20 @@ function perWeek(weeks) {
 let period = "91";
 let view = "training";
 let counted = "hours";
+let order = "new";
 
 export async function progress({ ask }) {
   const root = h("div");
   if (location.hash === "#progress/body") view = "body";
+  if (location.hash === "#progress/rides") view = "rides";
+  const views = () => h("div.actions", {}, choice("What to show", { training: "Training", rides: "Rides", body: "Body" }, view, (value) => ((view = value), draw())));
   async function draw() {
+    if (view === "rides") {
+      const all = await ask("rides");
+      if (all.error) throw new Error(all.error);
+      root.replaceChildren(h("div.top", {}, h("p.label", {}, "All your rides"), h("h1", {}, "Progress")), views(), ...allRides(all));
+      return;
+    }
     const data = await ask("progress", { days: Number(period) });
     if (data.error) throw new Error(data.error);
     const top = [h("p.label", {}, `${fullDay(data.from)} to ${fullDay(data.today)}`), h("h1", {}, "Progress")];
@@ -305,7 +374,7 @@ export async function progress({ ask }) {
     root.replaceChildren(
       h("div.top", {}, top),
       h("div.actions", {}, choice("Period", PERIODS, period, (value) => ((period = value), draw())), button("Export for an AI", () => takeAlong(ask, data.from, data.today))),
-      h("div.actions", {}, choice("What to show", { training: "Training", body: "Body" }, view, (value) => ((view = value), draw()))),
+      views(),
       ...(view === "body" ? body() : training()),
     );
   }

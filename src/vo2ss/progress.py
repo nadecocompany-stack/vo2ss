@@ -29,6 +29,9 @@ def facts(w: Workout) -> dict[str, float]:
     for name in ("power", "cadence"):
         if value := w.summary.get(name):
             result[name] = value
+    # "power" counts hard parts for more. This is the plain average, as other apps show it.
+    if "power" in result and w.average_power:
+        result["average_power"] = w.average_power
     return result
 
 
@@ -107,14 +110,14 @@ def compare(m: Metrics, days: int) -> dict:
     }
 
 
-def trends(m: Metrics, first: date) -> dict:
+def trends(m: Metrics, first: date, sports: tuple = ENDURANCE) -> dict:
     """Pace, power, heart rate and cadence of every workout, with the average of 4 weeks."""
     result: dict = {}
-    for sport in ENDURANCE:
+    for sport in sports:
         workouts = sorted(
             (w for w in m.workouts if w.sport == sport and steady(w)), key=lambda w: w.day
         )
-        for name in ("speed", "power", "hr", "cadence"):
+        for name in ("speed", "average_power", "power", "hr", "cadence"):
             measured = [(w, facts(w)[name]) for w in workouts if name in facts(w)]
             points = [[w.day, value] for w, value in measured if w.day >= first]
             if len(points) < MIN_POINTS:
@@ -126,6 +129,43 @@ def trends(m: Metrics, first: date) -> dict:
                 average.append([day, sum(v * w.seconds for w, v in near) / seconds])
             result.setdefault(sport, {})[name] = {"points": points, "average": average}
     return result
+
+
+def rides(m: Metrics) -> dict:
+    """Every ride there is, the newest first, and what they add up to."""
+
+    def best(w: Workout, seconds: int) -> float | None:
+        return w.summary.get("best_power", {}).get(str(seconds), {}).get("value")
+
+    def total(first: date) -> dict | None:
+        return _training(m, first, m.today)["sports"].get("ride")
+
+    return {
+        "rides": [
+            {
+                "day": w.day,
+                "name": w.name,
+                "source": w.source,
+                "seconds": w.seconds,
+                "km": w.distance_m / 1000,
+                "ascent_m": w.ascent_m,
+                "load": m.load(w)[0],
+                "best_20min": best(w, 1200),
+                "best_5s": best(w, 5),
+                **facts(w),
+            }
+            for w in reversed(m.workouts)
+            if w.sport == "ride"
+        ],
+        "totals": {
+            "month": total(m.today - timedelta(days=AVERAGE_DAYS - 1)),
+            "year": total(m.today.replace(month=1, day=1)),
+            "ever": total(date.min),
+        },
+        "from": m.today - timedelta(days=364),
+        "today": m.today,
+        "trends": trends(m, m.today - timedelta(days=364), ("ride",)).get("ride", {}),
+    }
 
 
 def records(m: Metrics) -> list[dict]:

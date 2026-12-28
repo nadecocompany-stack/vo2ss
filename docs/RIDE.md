@@ -42,6 +42,15 @@ trainer lets go for a moment. A test never eases.
 Cadence comes from the trainer. It is on the screen and in the saved ride. A trainer that sends none shows `–`,
 and then the watts do not follow your legs.
 
+## All your rides
+
+**Progress → Rides** shows every ride there is, from this page, Garmin and files: time, distance, km/h, average and
+weighted watts, best 20 minutes and 5 seconds, cadence, heart rate, climbing and load. Above it are the totals of
+4 weeks, this year and ever.
+
+A ride without a heart rate counts the same as any other: its load comes from the watts and your FTP. Without watts
+too, the load is a guess from the time. A number that was not measured is only left out of its own average.
+
 ## Why it feels direct
 
 - Your speed is worked out on your own computer, 120 times a second. The trainer only gives power, cadence and heart rate.

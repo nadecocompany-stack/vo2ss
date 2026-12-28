@@ -123,3 +123,15 @@ def test_one_damaged_file_does_not_stop_the_others(tmp_path):
     path.write_bytes(whole)
     with Store(tmp_path / "b.db") as store:
         assert len(import_path(store, path).skipped) == 3
+
+
+def test_a_ride_of_our_own_keeps_its_name_and_climbing():
+    ours = make.tcx().replace(
+        b"</Track></Lap>",
+        b'</Track><Extensions><Climbed xmlns="urn:vo2ss">226</Climbed></Extensions></Lap>'
+        b"<Notes>The valley, indoors with VO-2SS</Notes>",
+    )
+    [ride] = read_activity(ours, "ride.tcx")
+    assert (ride.name, ride.ascent_m) == ("The valley, indoors with VO-2SS", 226)
+    [other] = read_activity(make.tcx(), "ride.tcx")
+    assert (other.name, other.ascent_m) == ("", None)

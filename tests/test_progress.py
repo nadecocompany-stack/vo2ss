@@ -9,7 +9,7 @@ from test_metrics import TODAY
 from vo2ss.export import as_markdown
 from vo2ss.metrics import Metrics
 from vo2ss.model import Activity
-from vo2ss.progress import compare, records, trends
+from vo2ss.progress import compare, records, rides, trends
 from vo2ss.recovery import load_health
 from vo2ss.report import as_text, build
 from vo2ss.sources.mywhoosh import _only_used
@@ -247,3 +247,62 @@ def test_export_has_movement_and_leaves_today_out(store):
     text = as_markdown(Metrics(store, TODAY), ago(10), TODAY)
     assert f"day,sleep_h,asleep_at,steps\n{ago(1)},7.5,23:05,9100\n```" in text
     assert f"{ago(2)},51.4" in text
+
+
+def ride(store, days_ago, *, watts=200, km=30, minutes=60, name="", hr=None):
+    seconds = minutes * 60
+    streams = {"t": list(range(seconds + 1))}
+    streams["distance"] = [km * 1000 * i / seconds for i in range(seconds + 1)]
+    if watts:
+        streams["power"] = [watts] * (seconds + 1)
+    if hr:
+        streams["hr"] = [hr] * (seconds + 1)
+    store.add(
+        Activity(
+            source="file",
+            source_id=f"ride {days_ago}",
+            sport="ride",
+            name=name,
+            start=datetime.combine(ago(days_ago), datetime.min.time(), UTC) + timedelta(hours=12),
+            duration_s=seconds,
+            distance_m=km * 1000,
+            streams=streams,
+        )
+    )
+
+
+def test_every_ride_with_its_numbers(store):
+    ride(store, 400, watts=None, km=20)
+    ride(store, 10, watts=150, km=25, hr=140, name="The valley")
+    ride(store, 1, watts=250, km=35)
+    run(store, 2)
+    found = rides(Metrics(store, TODAY))
+    assert [r["km"] for r in found["rides"]] == [35, 25, 20]
+    last, middle, first = found["rides"]
+    assert last["average_power"] == last["best_20min"] == pytest.approx(250)
+    assert last["speed"] * 3.6 == pytest.approx(35)
+    assert middle["name"] == "The valley" and middle["hr"] == pytest.approx(140)
+    assert "power" not in first and first["best_20min"] is None
+    month, ever = found["totals"]["month"], found["totals"]["ever"]
+    assert (month["count"], ever["count"]) == (2, 3)
+    assert ever["speed"] * 3.6 == pytest.approx(80 / 3)
+    assert ever["average_power"] == pytest.approx(200)  # the ride without watts says nothing
+
+
+def test_a_ride_without_a_heart_rate_counts_the_same(store):
+    store.set_profile(ftp_w=250, max_hr=190, on=ago(30))
+    ride(store, 3, watts=200, hr=150)
+    ride(store, 2, watts=200)
+    m = Metrics(store, TODAY)
+    [(with_hr, _), (without, basis)] = [m.load(w) for w in m.workouts]
+    assert with_hr == without and basis == "power"
+    assert m.intensity()["unknown_hours"] == 0
+    assert m.news() == []
+    ride(store, 1, watts=290)
+    [line] = Metrics(store, TODAY).news()
+    assert "290 W" in line and "250 W" in line
+
+
+def test_no_rides(store):
+    found = rides(Metrics(store, TODAY))
+    assert found["rides"] == [] and found["totals"]["ever"] is None

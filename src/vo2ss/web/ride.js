@@ -86,8 +86,8 @@ function legs() {
 function finished({ record, name, saved, wrong, test }) {
   const sum = record.sum();
   const rows = [
-    ["Time", clock(sum.seconds)], ["Distance", `${(sum.metres / 1000).toFixed(1)} km`], ["Climbed", `${Math.round(sum.up)} m`], ["Power", `${Math.round(sum.power)} W`],
-    ...(sum.best20 ? [["Best 20 min", `${Math.round(sum.best20)} W`]] : []), ...(sum.heart ? [["Heart rate", `${Math.round(sum.heart)} bpm`]] : []), ["Work", `${Math.round(sum.kj)} kJ`],
+    ["Time", clock(sum.seconds)], ["Distance", `${(sum.metres / 1000).toFixed(1)} km`], ["Climbed", `${Math.round(sum.up)} m`], ["Average speed", `${((sum.metres / sum.seconds) * 3.6).toFixed(1)} km/h`], ["Average power", `${Math.round(sum.power)} W`],
+    ...(sum.best20 ? [["Best 20 min", `${Math.round(sum.best20)} W`]] : []), ...(sum.heart ? [["Heart rate", `${Math.round(sum.heart)} bpm`]] : []), ...(sum.cadence ? [["Turns per minute", String(Math.round(sum.cadence))]] : []), ["Work", `${Math.round(sum.kj)} kJ`],
   ];
   dialog("Your ride", (close) => [
     h("dl.tiles", {}, rows.map(([title, value]) => h("div", {}, h("dt", {}, title), h("dd", {}, h("b", {}, value))))),
@@ -296,7 +296,7 @@ export async function ride({ ask, show, importFiles }) {
 
   const left = unsaved?.points?.length >= SHORTEST_S ? new Record(unsaved) : null;
   return [
-    h("div.top", {}, h("h1", {}, "Ride indoors"), h("p.what.soft", {}, "Real hills on your trainer, and your ride goes straight into your training data.")),
+    h("div.top", {}, h("h1", {}, "Ride indoors"), h("p.what.soft", {}, "Real hills on your trainer, and your ride goes straight into your training data."), h("div.actions", {}, h("a.btn", { href: "#progress/rides" }, "All your rides"))),
     ...(left
       ? [section("A ride that is not saved", null, h("p", {}, `${count(Math.round(left.points.length / 60), "minute")}, on ${new Date(left.points[0][0]).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.`), h("div.actions", {}, button("Save it", async () => { await save(left); show({ stay: true }); }, { class: "main" }), button("Delete it", async () => { await keep.remove("ride"); show({ stay: true }); })))]
       : []),
