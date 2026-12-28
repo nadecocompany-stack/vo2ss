@@ -16,6 +16,7 @@ const BIKE_M = 1.68; // from the front of one wheel to the back of the other
 const COG = 14; // teeth of the one sprocket on a Zwift Cog
 const STILL_S = 4; // after this the clock waits for you
 const KEEP_EVERY = 10; // seconds. A closed laptop never costs more than this
+const FLATTEST = -0.01; // your limit makes a hill this flat at most
 const CAMERAS = ["behind", "eyes", "side"];
 const toward = (now, want, dt, seconds) => now + (want - now) * (1 - Math.exp(-dt / seconds));
 
@@ -30,12 +31,13 @@ export class Ride {
   paused = false;
   going = false;
   power = 0;
+  relief = 0; // how much flatter a hill is, to stay under your limit
   body = { crank: 0, wheel: 0, lean: 0, standing: 0, tuck: 0, side: 1.6, cadence: 0 };
   frames = { list: [], ceiling: 1 };
 
   constructor({ root, trainer, heart, road, workout, setup, done }) {
     Object.assign(this, { root, trainer, heart, road, setup, done });
-    this.workout = workout ? new Workout({ ...workout, auto: setup.auto !== "off" }) : null;
+    this.workout = workout ? new Workout({ ...workout, auto: setup.auto !== "off", most: setup.most, cadence: setup.cadence, loop: true }) : null;
     this.rider = new Rider({ weight: setup.weight, bike: setup.bike });
     if (setup.pace) this.pace = { rider: new Rider({ weight: 72 }), distance: 7, before: 7, crank: 1, wheel: 0, side: 1.6, lean: 0 };
     const wind = (setup.wind ?? 0) / 3.6;
@@ -156,8 +158,18 @@ export class Ride {
       grade = gradeForGear({ rider, road: { ...this.conditions, grade: grade * setup.feel }, gear: GEARS[this.gear], real: setup.ring / COG, cadence: this.cadence ?? 80, drag });
       wind = 0; // it is in the grade already
     } else grade *= setup.feel;
+    this.limit();
+    if (grade > FLATTEST) grade = Math.max(FLATTEST, grade - this.relief);
     // Steps of 0.1%: finer than legs can feel, and it saves many messages.
     trainer.road({ grade: Math.round(grade * 1000) / 1000, wind: Math.round(wind * 2) / 2, drag, rolling: TYRES });
+  }
+
+  /** On a hill only you decide the power. Over your limit the hill gets flatter, until you are under it. */
+  limit() {
+    const { most } = this.setup;
+    if (!most || this.workout?.test) return;
+    const over = (this.shown ?? 0) / most - 1;
+    this.relief = Math.min(0.15, Math.max(0, this.relief + (over > 0 ? over * 0.02 : over < -0.1 ? -0.001 : 0)));
   }
 
   shift(by) {

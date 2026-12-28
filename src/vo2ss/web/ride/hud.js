@@ -1,8 +1,10 @@
 // The numbers over the picture, and the keys.
 
-import { button, clock, dialog, h, s } from "../ui.js";
+import { button, capital, clock, dialog, h, s } from "../ui.js";
 import { GEARS } from "./physics.js";
 
+const NEAR = 5; // turns a minute from what you aim for that is still fine
+const OFF_S = 10; // away from it this long, and the screen says so
 const two = (value) => (value === null || value === undefined ? "–" : String(Math.round(value)));
 
 /** The heights of a road as one line, with a point where you are. */
@@ -23,7 +25,8 @@ export class Hud {
     this.ride = ride;
     const number = (name, unit, kind = "") => {
       const value = h("b", {}, "–");
-      return { value, box: h(`div.number${kind ? `.${kind}` : ""}`, {}, h("span", {}, name), h("p", {}, value, h("small", {}, unit))) };
+      const label = h("span", {}, name);
+      return { value, label, box: h(`div.number${kind ? `.${kind}` : ""}`, {}, label, h("p", {}, value, h("small", {}, unit))) };
     };
     const n = (this.numbers = {
       power: number("Power", "W", "now"), cadence: number("Cadence", "rpm"), heart: number("Heart", "bpm"),
@@ -117,6 +120,7 @@ export class Hud {
     put("grade", ((ride.here?.grade ?? 0) * 100).toFixed(1));
     put("distance", (ride.distance / 1000).toFixed(2));
     put("time", clock(ride.clock));
+    this.aimAt(workout);
     this.gear.textContent = `${ride.gear + 1} / ${GEARS.length}`;
     this.pauseButton.textContent = ride.paused ? "Go on" : "Pause";
     this.profile.move(ride.here?.along ?? 0);
@@ -133,9 +137,13 @@ export class Hud {
               ? "Too short to tell your FTP. Try again another day"
               : workout?.stuck
                 ? "Pedal faster. The trainer lets go for a moment"
-              : workout && workout.time - workout.eased < 6
-                ? `Your legs slowed, so it is a bit easier now`
-                : "";
+                : workout && workout.time - workout.eased < 6
+                  ? "Your legs slowed, so it is a bit easier now"
+                  : this.off > OFF_S && this.off < OFF_S + 6
+                    ? `Turn ${ride.cadence < this.aim ? "faster" : "slower"}, to ${this.aim} a minute`
+                    : !workout?.test && ride.relief > 0.005 && !ride.target
+                      ? "Over your limit, so the hill is softer"
+                      : "";
     if (this.message.textContent !== message && !this.box.classList.contains("flat")) this.message.textContent = message;
     this.small.textContent = [
       ride.fps ? `${Math.round(ride.fps)} pictures a second` : "",
@@ -143,6 +151,23 @@ export class Hud {
       trainer.delay !== null ? `trainer answers in ${Math.round(trainer.delay)} ms` : "",
       ride.conditions?.cover < 0.97 ? `${Math.round((1 - ride.conditions.cover) * 100)}% less air` : "",
     ].filter(Boolean).join("  ·  ");
+  }
+
+  /** The cadence to aim for, and how long you have been away from it. */
+  aimAt(workout) {
+    const { ride } = this;
+    const step = workout?.at(workout.time)?.step;
+    const aim = workout ? workout.aim(step) : (ride.setup.cadence ?? null);
+    const now = performance.now();
+    const passed = (now - (this.aimed ?? now)) / 1000;
+    this.aimed = now;
+    if (aim !== this.aim) this.off = 0;
+    this.aim = aim;
+    const { cadence } = this.numbers;
+    cadence.label.textContent = aim ? `Cadence, aim ${aim}` : "Cadence";
+    const away = Boolean(aim) && ride.going && !ride.paused && ride.cadence > 20 && Math.abs(ride.cadence - aim) > NEAR;
+    this.off = away ? (this.off ?? 0) + passed : 0;
+    cadence.box.classList.toggle("off", away);
   }
 
   showStep(workout) {
@@ -154,12 +179,12 @@ export class Hud {
       return;
     }
     const { step, left, next } = now;
-    const watts = (one) => (one.watts ? `${Math.round(one.watts * workout.part)} W` : one.effort);
+    const watts = (one) => [one.watts ? `${Math.round(workout.watts(one))} W` : one.effort, one.cadence ? `${one.cadence} rpm` : ""].filter(Boolean).join(", ");
     const names = { work: "Work", recover: "Recover", "warm-up": "Warm up", "cool-down": "Cool down", steady: "Steady", ramp: "Ramp", test: "Test" };
     this.easier.hidden = this.harder.hidden = Boolean(workout.test);
     this.nextButton.textContent = step.name === "ramp" ? "I am done" : "Next";
     this.nextButton.hidden = step.name === "test"; // skipping it would leave nothing to measure
-    this.stepName.textContent = `${names[step.name] ?? step.name}, ${watts(step)}`;
+    this.stepName.textContent = `${workout.round > 1 ? `Round ${workout.round}. ` : ""}${names[step.name] ?? capital(step.name)}, ${watts(step)}`;
     this.stepLeft.textContent = clock(Math.ceil(left));
     this.stepNext.textContent = `${next ? `Next: ${(names[next.name] ?? next.name).toLowerCase()}, ${watts(next)}` : "The last part"}${workout.part === 1 ? "" : `  (${Math.round(workout.part * 100)}%)`}`;
     this.stepAt.style.setProperty("left", `${(workout.time / workout.seconds) * 100}%`);

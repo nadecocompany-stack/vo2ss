@@ -32,6 +32,19 @@ common formats; none is proven better than another. The health rules of the advi
 or with symptoms there is no training to choose, and without answers to the health questions only easy rides.
 The list is in [`indoor.py`](../src/vo2ss/indoor.py).
 
+After the last part a workout starts again from the first, warm-up included, until you press **End**. The screen
+counts the rounds. A test does not start again.
+
+## Your own workout
+
+Choose **My own** and fill in a row for each part: minutes, watts and, if you like, a cadence. Part of the list can
+repeat, such as part 2 to 3, five times. Everything is saved in this browser as you type, up to 6 hours per workout.
+
+Under **Your limits** you can set the most watts and a cadence to aim for. They count in every workout, not in an
+FTP test. The trainer cannot make you turn at a certain speed: the screen shows the cadence to aim for, colours the
+number when you are more than 5 away from it, and says so after 10 seconds. On a free ride you decide the power, so
+the app cannot hold you back, but it makes a hill softer while you are over your limit.
+
 ## Watts that follow you
 
 In a workout, when your legs slow down in a hard part for 12 seconds (under about 70 turns a minute, or 80% of

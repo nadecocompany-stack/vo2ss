@@ -4,9 +4,10 @@ import * as keep from "./keep.js";
 import { button, capital, choice, clock, count, dialog, field, giveFile, h, isoDay, minutes, say, section } from "./ui.js";
 import { HeartRate, Trainer, canConnect } from "./ride/trainer.js";
 import { PretendTrainer, pretend } from "./ride/pretend.js";
+import { amount, example, stepsOf, total, without } from "./ride/own.js";
 import { RoadProblem, ROADS, about, fromPoints, readGpx, road } from "./ride/route.js";
 
-const USUAL = { road: "island", what: "workout", module: null, auto: "on", level: "planned", gears: "own", ring: 34, feel: 1, bike: 8, light: "noon", wind: 10, pace: null };
+const USUAL = { road: "island", what: "workout", module: null, auto: "on", own: null, most: null, cadence: null, level: "planned", gears: "own", ring: 34, feel: 1, bike: 8, light: "noon", wind: 10, pace: null };
 const SHORTEST_S = 60; // less is not worth keeping
 
 // These stay when somebody looks at another page.
@@ -107,10 +108,11 @@ function newFtp({ found, was, use }) {
 }
 
 export async function ride({ ask, show, importFiles }) {
-  const [data, kept, own, unsaved] = await Promise.all([ask("ride"), keep.get("ride-setup"), keep.get("roads"), keep.get("ride")]);
+  const [data, kept, own, unsaved, ownWorkouts] = await Promise.all([ask("ride"), keep.get("ride-setup"), keep.get("roads"), keep.get("ride"), keep.get("workouts")]);
   if (data.error) throw new Error(data.error);
   const setup = { ...USUAL, ...kept };
   const mine = own ?? [];
+  const workouts = ownWorkouts ?? [];
   const weight = data.weight ?? setup.weight ?? 75;
   const set = (changes) => {
     Object.assign(setup, changes);
@@ -152,21 +154,24 @@ export async function ride({ ask, show, importFiles }) {
   const { rides, training } = data;
   if (!rides[setup.level]) setup.level = "planned";
   const chosenModule = () => training.modules.find(({ id }) => id === setup.module) ?? null;
-  const ways = () => ({ ...(Object.keys(rides).length ? { workout: "Today's workout" } : {}), library: "Training", free: "Free ride" });
+  const ways = () => ({ ...(Object.keys(rides).length ? { workout: "Today's workout" } : {}), library: "Training", own: "My own", free: "Free ride" });
+  const chosenOwn = () => workouts.find(({ id }) => id === setup.own) ?? null;
   const way = () => (ways()[setup.what] ? setup.what : "free");
   /** The workout to ride, or null for only the road. */
   const wants = () => {
     if (way() === "workout") return rides[setup.level];
+    if (way() === "own" && chosenOwn() && !training.blocked) return { title: chosenOwn().name, steps: stepsOf(chosenOwn(), data.ftp) };
     const module = way() === "library" ? chosenModule() : null;
     return module?.steps.length ? module : null;
   };
 
+  const capped = (watts) => Math.min(watts, setup.most ?? Infinity);
   const length = (steps) => steps.reduce((sum, step) => sum + step.seconds, 0);
   const partList = (steps) => {
     const parts = [...new Map(steps.map((step) => [`${step.name}${step.seconds}${step.level}`, step])).values()];
     return h("ul.list", {}, parts.map((step) => {
       const times = steps.filter((other) => other.name === step.name && other.seconds === step.seconds && other.level === step.level).length;
-      return h("li", {}, h("span", {}, capital(step.name)), h("span.mono", {}, `${times > 1 ? `${times} × ` : ""}${minutes(step.seconds)} min${step.watts ? `, ${step.watts} W` : `, ${step.effort}`}`));
+      return h("li", {}, h("span", {}, capital(step.name)), h("span.mono", {}, `${times > 1 ? `${times} × ` : ""}${minutes(step.seconds)} min${step.watts ? `, ${capped(step.watts)} W` : `, ${step.effort}`}`));
     }));
   };
   const rampList = (steps) => {
@@ -203,11 +208,89 @@ export async function ride({ ask, show, importFiles }) {
     ];
   }
 
+  /** Make a workout: a row for each part, and one block to repeat. */
+  function maker() {
+    if (training.blocked) return [h("p.soft", {}, training.blocked)];
+    const now = chosenOwn();
+    const save = () => keep.put("workouts", workouts);
+    const again = () => (save(), drawWork());
+    const cards = h("div.roads", { role: "group", "aria-label": "Your workouts" }, workouts.map((one) => h("button.road-card", { type: "button", "aria-pressed": String(one === now), onclick: () => (set({ own: one.id }), drawWork()) }, h("b", {}, one.name), h("span.mono", {}, `${Math.round(total(stepsOf(one, data.ftp)).seconds / 60)} min`))));
+    const add = button(workouts.length ? "New workout" : "Make a workout", () => {
+      const made = example(data.ftp, String(Date.now()));
+      if (workouts.length) made.name += ` ${workouts.length + 1}`;
+      workouts.push(made);
+      set({ own: made.id });
+      again();
+    }, { class: now ? null : "main" });
+    if (!now) return [h("p.soft", {}, "Say how many watts, for how long and how fast to turn the pedals. The trainer does the rest."), workouts.length ? cards : "", h("div.actions", {}, add)];
+
+    const bars = h("div.bars");
+    const sum = h("p", { role: "status" });
+    const show = () => {
+      const steps = stepsOf(now, data.ftp);
+      const highest = Math.max(...steps.map(({ watts }) => watts));
+      const { seconds, watts } = total(steps.map((step) => ({ ...step, watts: capped(step.watts) })));
+      bars.replaceChildren(...steps.map((step) => h("span", { style: { "flex-grow": step.seconds, height: `${Math.round((capped(step.watts) / highest) * 100)}%` } })));
+      const time = cards.children[workouts.indexOf(now)].querySelector(".mono");
+      time.textContent = `${Math.round(seconds / 60)} min`;
+      sum.textContent = `${clock(seconds)} in all, ${Math.round(watts)} W on average${setup.most && highest > setup.most ? `. Your limit keeps it at ${setup.most} W` : ""}`;
+    };
+    const cell = (value, kind, label, change, empty) => {
+      const input = h("input", { type: "number", inputmode: "decimal", step: { minutes: 0.25, watts: 5 }[kind] ?? 1, value: value === null ? "" : String(value), "aria-label": label, placeholder: empty === null ? "any" : null });
+      input.addEventListener("change", () => {
+        const typed = amount(input.value, kind, empty);
+        input.value = typed ?? "";
+        change(typed);
+        save();
+        show();
+      });
+      return input;
+    };
+    const rows = now.parts.map((part, i) =>
+      h(
+        "li",
+        {},
+        h("b", {}, String(i + 1)),
+        cell(part.minutes, "minutes", `Minutes of part ${i + 1}`, (v) => (part.minutes = v), 5),
+        cell(part.watts, "watts", `Watts of part ${i + 1}`, (v) => (part.watts = v), 100),
+        cell(part.cadence, "cadence", `Cadence of part ${i + 1}`, (v) => (part.cadence = v), null),
+        h("button", { type: "button", "aria-label": `Move part ${i + 1} up`, disabled: i === 0, onclick: () => (now.parts.splice(i - 1, 0, ...now.parts.splice(i, 1)), again()) }, "↑"),
+        h("button", { type: "button", "aria-label": `Remove part ${i + 1}`, disabled: now.parts.length === 1, onclick: () => (without(now, i), again()) }, "×"),
+      ),
+    );
+    const spot = (key, label) => {
+      const input = cell(now.repeat[key], "times", label, (v) => {
+        now.repeat[key] = v;
+        stepsOf(now); // keeps it inside the parts
+        for (const [name, one] of Object.entries(spots)) one.value = String(now.repeat[name]);
+      }, 1);
+      return input;
+    };
+    const spots = { from: spot("from", "Repeat from part"), to: spot("to", "Repeat up to part"), times: spot("times", "How many times") };
+    const name = h("input", { type: "text", maxlength: 40, value: now.name });
+    name.addEventListener("change", () => ((now.name = name.value.trim() || "My workout"), again()));
+    show();
+    return [
+      cards,
+      h("div.actions", {}, add),
+      h("div.fields", {}, field("Name", name)),
+      h("ol.parts", {}, h("li", { "aria-hidden": "true" }, h("span"), ["Minutes", "Watts", "Cadence"].map((word) => h("span.label", {}, word)), h("span"), h("span")), rows),
+      h("div.actions", {}, button("Add a part", () => (now.parts.push({ ...now.parts.at(-1) }), again()))),
+      now.parts.length > 1 ? h("p.repeat", {}, "Ride part ", spots.from, " to ", spots.to, h("span", {}, " "), spots.times, " times") : "",
+      bars,
+      sum,
+      h("p.note", {}, "Without a cadence you turn as fast as you like. 0.5 is half a minute. While you ride, − and + make everything easier or harder. After the last part it starts again, until you press End."),
+      follows(),
+      h("div.actions", {}, button("Delete this workout", () => (workouts.splice(workouts.indexOf(now), 1), set({ own: workouts.at(-1)?.id ?? null }), again()))),
+    ];
+  }
+
   function drawWork() {
     const planned = way() === "workout" ? rides[setup.level] : null;
     work.replaceChildren(
       choice("What to ride", ways(), way(), (what) => (set({ what }), drawWork())),
       ...(way() === "library" ? library() : []),
+      ...(way() === "own" ? maker() : []),
       ...(planned
         ? [
             h("p", {}, planned.title, h("span.soft.under", {}, data.is_planned ? "From your advice for today." : `Your plan for today is: ${data.today.toLowerCase()}. This is what fits if you ride instead.`)),
@@ -275,10 +358,23 @@ export async function ride({ ask, show, importFiles }) {
   const pacer = number("Power of your partner, W", setup.pace ?? Math.round((data.ftp ?? 200) * 0.7), { min: 50, max: 600, step: 5 }, (pace) => set({ pace }));
   pacer.hidden = !setup.pace;
   let kilos = weight;
+  /** A number that may stay empty. */
+  const limit = (name, key, kind, note) => {
+    const input = h("input", { type: "number", inputmode: "numeric", step: { watts: 5 }[kind] ?? 1, value: setup[key] ? String(setup[key]) : "", placeholder: "none" });
+    input.addEventListener("change", () => {
+      set({ [key]: amount(input.value, kind) });
+      input.value = setup[key] ?? "";
+      drawWork();
+    });
+    return field(name, input, note);
+  };
 
   const start = button("Start", async () => {
     if (!trainer || trainer.state !== "on") return say("Connect a trainer first, or try it without one");
     if (way() === "library" && !chosenModule()) return say("Choose a training first, or take a free ride");
+    if (way() === "own" && training.blocked) return say(training.blocked);
+    if (way() === "own" && !chosenOwn()) return say("Make a workout first, or take a free ride");
+    if (way() === "own" && !trainer.can.erg) say("This trainer cannot hold a power, so follow the watts on the screen yourself");
     if (wants()?.test === "ramp" && !trainer.can.erg) return say("This trainer cannot hold a power, so take the 20 minute test");
     start.disabled = true;
     try {
@@ -302,6 +398,12 @@ export async function ride({ ask, show, importFiles }) {
       : []),
     section("Trainer", null, connections(ask)),
     section("What", null, work),
+    section(
+      "Your limits",
+      null,
+      h("div.fields", {}, limit("Most watts", "most", "watts", "The trainer never asks for more. On a free ride a hill gets softer when you go over it."), limit("Cadence to aim for", "cadence", "cadence", "Turns of the pedals a minute. The screen says it when you are far from it.")),
+      h("p.note", {}, "Leave them empty for no limit. A part with its own cadence uses that one. An FTP test does not use them, as it has to find what you can do."),
+    ),
     section("Where", null, cards, h("div.actions", {}, button("Add your own road (GPX)", () => choose.click()), choose, picked?.forget ? button(`Remove ${picked.name}`, async () => { picked.forget(); await keep.put("roads", mine); show({ stay: true }); }) : null)),
     section(
       "You and your bike",

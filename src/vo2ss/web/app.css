@@ -371,3 +371,13 @@ html.riding{overflow:hidden}
 #page .roads+h3{margin-top:var(--vo-space-5)}
 .training>*+*{margin-top:var(--vo-space-4)}
 @media(max-width:600px){td .under{white-space:normal;min-width:9em}}
+.number.off b{color:var(--vo-signal)}
+.training .bars{height:56px}
+.parts li{display:grid;grid-template-columns:20px repeat(3,minmax(0,150px)) 44px 44px;gap:8px;align-items:center;padding:4px 0}
+.parts b{font:400 var(--vo-size-s)/1 var(--vo-font-mono);color:var(--vo-ink-2)}
+.parts button{height:46px;background:none;border:1px solid var(--vo-line-2);color:var(--vo-ink);font:400 18px/1 var(--vo-font-mono);cursor:pointer}
+.parts button:hover{border-color:var(--vo-ink)}
+.parts button:disabled{opacity:.35;cursor:default}
+.repeat{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#page .repeat input{width:72px}
+@media(max-width:600px){.parts li{grid-template-columns:14px repeat(3,minmax(0,1fr)) 38px 38px;gap:6px}}

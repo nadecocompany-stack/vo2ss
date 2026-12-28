@@ -89,7 +89,7 @@ It follows your plan, unless your body needs something easier.
 
 The page Ride is for smart trainers with Bluetooth FTMS, such as the Van Rysel D500 and the Wahoo KICKR CORE 2.
 The trainer follows the hills or holds the power of a workout, and the ride is saved in your training data. Besides
-today's workout you can choose flat and mountain roads, endurance, intervals and two FTP tests.
+today's workout you can choose flat and mountain roads, endurance, intervals and two FTP tests, or make your own workout from watts, minutes and cadence.
 **Progress → Rides** lists every ride with its watts, speed and more.
 It needs Chrome or Edge. See [how it works](docs/RIDE.md).
 

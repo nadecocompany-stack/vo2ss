@@ -10,6 +10,8 @@ import * as ftms from "../../src/vo2ss/web/ride/ftms.js";
 import { Land } from "../../src/vo2ss/web/ride/land.js";
 import { eroded } from "../../src/vo2ss/web/ride/noise.js";
 import { GEARS, Rider, airAt, gradeForGear, shelter } from "../../src/vo2ss/web/ride/physics.js";
+import { Ride } from "../../src/vo2ss/web/ride/game.js";
+import { amount, stepsOf, total, without } from "../../src/vo2ss/web/ride/own.js";
 import { LAYOUT, PARTS, person } from "../../src/vo2ss/web/ride/person.js";
 import { PretendTrainer, pretend } from "../../src/vo2ss/web/ride/pretend.js";
 import { Record } from "../../src/vo2ss/web/ride/record.js";
@@ -380,5 +382,107 @@ describe("training that follows you", () => {
     cut.skip();
     ride(cut, 30, 90, 100);
     assert.equal(cut.result, null);
+  });
+});
+
+describe("your own workout and limits", () => {
+  const ride = (workout, seconds, cadence, power = 200) => {
+    let target = null;
+    for (let i = 0; i < seconds; i++) target = workout.step(1, cadence, power);
+    return target;
+  };
+  const own = () => ({ id: "1", name: "Mine", parts: [{ minutes: 10, watts: 120, cadence: 85 }, { minutes: 3, watts: 250, cadence: 90 }, { minutes: 2, watts: 130, cadence: null }], repeat: { from: 2, to: 3, times: 4 } });
+
+  test("the parts become steps, with the block repeated", () => {
+    const steps = stepsOf(own(), 250);
+    assert.deepEqual(steps.map(({ watts }) => watts), [120, 250, 130, 250, 130, 250, 130, 250, 130]);
+    assert.deepEqual([steps[1].seconds, steps[1].cadence, steps[1].level], [180, 90, 1]);
+    const all = total(steps);
+    assert.equal(all.seconds, 30 * 60);
+    near(all.watts, (10 * 120 + 12 * 250 + 8 * 130) / 30, 1e-9);
+  });
+
+  test("a repeat stays inside the parts, and it never gets endless", () => {
+    const one = own();
+    one.parts.length = 1;
+    assert.equal(stepsOf(one, 250).length, 4);
+    assert.deepEqual(one.repeat, { from: 1, to: 1, times: 4 });
+    const long = { ...own(), parts: [{ minutes: 180, watts: 100, cadence: null }], repeat: { from: 1, to: 1, times: 30 } };
+    assert.equal(total(stepsOf(long, null)).seconds, 6 * 3600);
+  });
+
+  test("taking a part out keeps the repeat around the same parts", () => {
+    assert.deepEqual(without(own(), 0).repeat, { from: 1, to: 2, times: 4 });
+    assert.deepEqual(without(own(), 1).repeat, { from: 2, to: 2, times: 4 });
+    assert.deepEqual(without(own(), 2).repeat, { from: 2, to: 2, times: 4 });
+  });
+
+  test("what you type becomes a number that can be right", () => {
+    assert.deepEqual([amount("2,5", "minutes"), amount("0.1", "minutes"), amount("9000", "watts"), amount("", "cadence"), amount("abc", "watts", 100), amount("20", "cadence")], [2.5, 0.25, 800, null, 100, 60]);
+  });
+
+  test("it goes from part to part, with the watts and the cadence of each", () => {
+    const workout = new Workout({ title: "Mine", steps: stepsOf(own(), 250), auto: true });
+    assert.equal(ride(workout, 300, 85), 120);
+    assert.equal(workout.aim(workout.at(workout.time).step), 85);
+    assert.equal(ride(workout, 400, 90), 250);
+    assert.equal(workout.aim(workout.at(workout.time).step), 90);
+    assert.equal(workout.aim(workout.steps[2]), null);
+  });
+
+  test("after the last part it starts again, until you end it", () => {
+    const steps = [{ name: "part 1", seconds: 60, watts: 100, level: 0.4 }, { name: "part 2", seconds: 30, watts: 200, level: 0.8 }];
+    const workout = new Workout({ title: "", steps, loop: true });
+    assert.equal(ride(workout, 80, 90), 200);
+    assert.equal(workout.at(workout.time).next.name, "part 1");
+    assert.equal(ride(workout, 9, 90), 100); // the trainer hears about the first part a second early
+    assert.equal(workout.round, 1);
+    ride(workout, 1, 90);
+    assert.deepEqual([workout.round, workout.time, workout.done], [2, 0, false]);
+    ride(workout, 180, 90);
+    assert.equal(workout.round, 4);
+    workout.skip();
+    workout.skip();
+    assert.deepEqual([workout.round, workout.at(workout.time).step.name], [5, "part 1"]);
+    const test = new Workout({ title: "", steps, test: "20min", loop: true });
+    ride(test, 100, 90);
+    assert.ok(test.done);
+  });
+
+  test("never more than your limit, also when you ask for harder", () => {
+    const workout = new Workout({ title: "", steps: stepsOf(own(), 250), most: 200 });
+    assert.equal(ride(workout, 300, 85), 120);
+    workout.change(0.3);
+    near(ride(workout, 10, 85), 156, 1e-6);
+    assert.equal(ride(workout, 400, 90), 200);
+    const test = new Workout({ title: "", steps: [{ name: "ramp", seconds: 60, level: 1, watts: 300 }], test: "ramp", most: 200, cadence: 90 });
+    assert.equal(ride(test, 10, 90, 300), 300);
+    assert.equal(test.aim(test.steps[0]), null);
+  });
+
+  test("turning slowly on purpose is not slow", () => {
+    const steps = [{ name: "part 1", seconds: 900, watts: 220, level: 0.9, cadence: 62 }];
+    const workout = new Workout({ title: "", steps, auto: true });
+    assert.equal(ride(workout, 300, 62), 220);
+    ride(workout, 20, 56);
+    assert.ok(workout.part < 1);
+    ride(workout, 400, 62);
+    near(workout.part, 1, 1e-6);
+    ride(workout, 5, 40);
+    assert.ok(workout.stuck);
+    ride(workout, 20, 62);
+    assert.ok(!workout.stuck);
+  });
+
+  test("over your limit a hill gets flatter, and it comes back", () => {
+    const rider = { setup: { most: 200 }, shown: 260, relief: 0 };
+    for (let i = 0; i < 8; i++) Ride.prototype.limit.call(rider);
+    near(rider.relief, 0.048, 1e-9);
+    rider.shown = 195;
+    Ride.prototype.limit.call(rider);
+    near(rider.relief, 0.048, 1e-9);
+    rider.shown = 120;
+    for (let i = 0; i < 60; i++) Ride.prototype.limit.call(rider);
+    assert.equal(rider.relief, 0);
   });
 });
